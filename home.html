@@ -4,20 +4,20 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <meta name="robots" content="index, follow"/>
-<meta name="description" content="Supanta is an AI-powered contact centre. Our AI agent and human agents work on one platform, so you get faster technical support and data and CRM operations without changing your existing tools." id="meta-description"/>
+<meta name="description" content="Supanta combines AI, human support and workflow automation to run customer operations for growing businesses." id="meta-description"/>
 <link rel="canonical" href="https://supanta.com/" id="meta-canonical"/>
 <title>Supanta | AI-Powered Contact Centre</title><link rel="icon" type="image/png" href="favicon.png"/><link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet"/>
 <meta property="og:type" content="website"/>
 <meta property="og:site_name" content="Supanta"/>
 <meta property="og:title" content="Supanta | AI-Powered Contact Centre" id="meta-og-title"/>
-<meta property="og:description" content="AI agent + human agents, one platform, one accountable partner for technical support and data and CRM operations." id="meta-og-description"/>
+<meta property="og:description" content="Supanta combines AI, human support and workflow automation to run customer operations for growing businesses." id="meta-og-description"/>
 <meta property="og:image" content="https://supanta.com/og-image.png"/>
 <meta property="og:image:width" content="1200"/>
 <meta property="og:image:height" content="630"/>
 <meta property="og:url" content="https://supanta.com/" id="meta-og-url"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="Supanta | AI-Powered Contact Centre" id="meta-twitter-title"/>
-<meta name="twitter:description" content="AI agent + human agents, one platform, one accountable partner for technical support and data and CRM operations." id="meta-twitter-description"/>
+<meta name="twitter:description" content="Supanta combines AI, human support and workflow automation to run customer operations for growing businesses." id="meta-twitter-description"/>
 <meta name="twitter:image" content="https://supanta.com/og-image.png"/>
 <script type="application/ld+json">
 {
@@ -632,6 +632,20 @@ label{font-size:.78rem;font-weight:500;color:var(--grey-2)}
 .hf-dot{width:7px;height:7px;border-radius:50%}
 .ca-hf.active .hf-dot{display:none}
 
+/* Homepage */
+#page-home .page-hero {
+  padding-block: clamp(7rem, 12vw, 9rem) clamp(3rem, 7vw, 6rem);
+}
+#page-home .hero-grid-bg { display: none; }
+.home-hero-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: clamp(2rem, 6vw, 5rem);
+  align-items: center;
+}
+@media (max-width: 760px) {
+  .home-hero-layout { grid-template-columns: minmax(0, 1fr); }
+}
 </style>
 </head>
 <body>
@@ -661,22 +675,22 @@ label{font-size:.78rem;font-weight:500;color:var(--grey-2)}
 <section class="page-hero" style="background:var(--dark)">
   <div class="hero-bg-grad"></div><div class="hero-grid-bg"></div>
   <div class="hero-inner">
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:5rem;align-items:center">
+    <div class="home-hero-layout">
       <div>
-        <h1 class="ht" id="home-hero-title">The smarter way to run<br><span>customer operations</span></h1>
-        <p style="font-size:1.05rem;color:var(--grey-2);max-width:34rem;margin:1.25rem 0 2rem">AI-powered resolution and skilled human agents, running on one platform, under one accountable partner.</p>
+        <h1 class="ht" id="home-hero-title">Managed customer support<br><span>with AI and human agents</span></h1>
+        <p style="font-size:1.05rem;color:var(--grey-2);max-width:34rem;margin:1.25rem 0 2rem">ARIA handles routine questions using your approved knowledge. Supanta’s support team takes over when a customer needs a person.</p>
         <div style="display:flex;gap:1rem;flex-wrap:wrap">
-          <button class="btn-p" onclick="goTo('contact')">Get Started</button>
+          <button class="btn-p" onclick="goTo('contact')">Discuss your support needs</button>
           <button class="btn-s" onclick="goTo('services')">Explore Services</button>
         </div>
       </div>
       <div>
         <div style="background:var(--dark-3);border:1px solid var(--border-light);border-radius:16px;padding:1.5rem;position:relative;overflow:hidden">
           <div style="position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:.5"></div>
-          <div style="font-size:.78rem;font-weight:600;color:var(--grey-2);letter-spacing:.05em;text-transform:uppercase;margin-bottom:1.25rem">How a conversation flows</div>
+          <div style="font-size:.78rem;font-weight:600;color:var(--grey-2);letter-spacing:.05em;text-transform:uppercase;margin-bottom:1.25rem">Example support workflow</div>
           <div style="display:flex;align-items:center;gap:.75rem;padding:.6rem 0;border-bottom:1px solid var(--border)"><span style="width:7px;height:7px;border-radius:50%;background:var(--accent);flex-shrink:0;display:block"></span><span style="font-size:.8rem;color:var(--grey-2);flex:1">Routine query comes in</span><span style="font-size:.6rem;font-weight:600;padding:2px 8px;border-radius:100px;background:rgba(0,194,255,.1);color:var(--accent)">AI</span></div>
           <div style="display:flex;align-items:center;gap:.75rem;padding:.6rem 0;border-bottom:1px solid var(--border)"><span style="width:7px;height:7px;border-radius:50%;background:#a99cff;flex-shrink:0;display:block"></span><span style="font-size:.8rem;color:var(--grey-2);flex:1">Complex or sensitive issue</span><span style="font-size:.6rem;font-weight:600;padding:2px 8px;border-radius:100px;background:rgba(107,91,255,.12);color:#a99cff">Human</span></div>
-          <div style="display:flex;align-items:center;gap:.75rem;padding:.6rem 0"><span style="width:7px;height:7px;border-radius:50%;background:var(--green);flex-shrink:0;display:block"></span><span style="font-size:.8rem;color:var(--grey-2);flex:1">Full context handed off, nothing repeated</span><span style="font-size:.6rem;font-weight:600;padding:2px 8px;border-radius:100px;background:rgba(0,212,170,.1);color:var(--green)">Resolved</span></div>
+          <div style="display:flex;align-items:center;gap:.75rem;padding:.6rem 0"><span style="width:7px;height:7px;border-radius:50%;background:var(--green);flex-shrink:0;display:block"></span><span style="font-size:.8rem;color:var(--grey-2);flex:1">The agent receives the conversation context</span><span style="font-size:.6rem;font-weight:600;padding:2px 8px;border-radius:100px;background:rgba(0,212,170,.1);color:var(--green)">Handoff</span></div>
         </div>
       </div>
     </div>
@@ -1413,7 +1427,7 @@ setTimeout(()=>{ if(!_appInited)renderPublicFallback(); }, 2500);
 
 // ─── NAV / PAGE ROUTING ────────────────────────────────────
 const PAGE_META={
-  home:{path:'/',title:'Supanta | AI-Powered Contact Centre',desc:'Supanta is an AI-powered contact centre. Our AI agent and human agents work on one platform, so you get faster technical support and data and CRM operations without changing your existing tools.',noindex:false},
+  home:{path:'/',title:'Supanta | Managed Customer Support',desc:'Supanta combines AI, human support and workflow automation to run customer operations for growing businesses.',noindex:false},
   about:{path:'/about',title:'About Supanta | AI-Powered Contact Centre',desc:"Supanta isn't a chatbot vendor and isn't a traditional BPO. We build the AI platform and run the contact centre, under one roof, accountable for one outcome.",noindex:false},
   services:{path:'/services',title:'Services | Supanta',desc:'Six service lines on one intelligent platform: customer support, AI-powered resolution, workflow automation, data and CRM operations, back office operations, and technical support.',noindex:false},
   contact:{path:'/contact',title:'Contact Us | Supanta',desc:"Tell us about your team size, ticket volume, and channels. We'll have a tailored plan to you within 24 hours.",noindex:false},
