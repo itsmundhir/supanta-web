@@ -439,6 +439,39 @@ input:checked + .slider::before{transform:translateX(18px)}
 .quick-add-card{margin-top:.5rem}
 .quick-add-card textarea{width:100%;resize:none;min-height:56px}
 @media(max-width:900px){.chart-card-row{grid-template-columns:1fr}}
+/* Keep the workspace in place while navigating. */
+@media (min-width: 901px) {
+  .main { transition: margin-right 220ms var(--ease, ease); }
+  .sidebar:hover ~ .main, .sidebar:focus-within ~ .main { margin-left: 76px; }
+}
+@media (min-width: 1200px) {
+  :root { --workspace-sidebar-width: 224px; }
+  .sidebar, .sidebar:hover, .sidebar:focus-within {
+    width: var(--workspace-sidebar-width);
+    box-shadow: none;
+  }
+  .sidebar .lbl { opacity: 1; }
+  .sidebar .nolbl { display: none; }
+  .main, .sidebar:hover ~ .main, .sidebar:focus-within ~ .main {
+    margin-left: var(--workspace-sidebar-width);
+  }
+}
+@media (max-width: 900px) {
+  .sidebar { transition: transform 220ms var(--ease, ease); }
+}
+.nav-item { transition: background-color 140ms ease, color 140ms ease; }
+.aria-widget { transition: transform 220ms var(--ease, ease); }
+.modal-overlay.open > .modal-box { animation: workspace-dialog-in 160ms ease-out; }
+@keyframes workspace-dialog-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar, .sidebar .lbl, .sidebar .nolbl, .main, .nav-item, .aria-widget {
+    transition: none;
+  }
+  .modal-overlay.open > .modal-box { animation: none; }
+}
 </style>
 </head>
 <body>
