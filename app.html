@@ -540,6 +540,24 @@ input:checked + .slider::before{transform:translateX(18px)}
   font-size: .72rem;
 }
 .aria-widget .aria-msg button + button { margin-left: .4rem; }
+.pulse-dashboard{container-type:inline-size}
+.pulse-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem;margin-bottom:.75rem}
+.pulse-metrics .stat-card{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:.35rem}
+.pulse-link{font:inherit;color:inherit;text-align:left;cursor:pointer}
+.pulse-link:hover{border-color:var(--accent)}
+.pulse-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pulse-detail,.pulse-period{font-size:.76rem;color:var(--text-2)}
+.pulse-period{margin-bottom:.85rem}
+.pulse-dashboard .chart-card-hd,.pulse-dashboard .chart-card-actions,.pulse-dashboard .chart-legend{flex-wrap:wrap;gap:.5rem}
+.pulse-dashboard .chart-card-actions{flex-shrink:1}
+.pulse-dashboard .chart-card-row>.card{min-width:0}
+.pulse-list{display:grid;gap:.55rem;margin-top:.75rem}
+.pulse-row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.55rem .65rem;color:var(--text)}
+button.pulse-row{background:var(--bg-3);border:1px solid var(--border);border-radius:6px}
+.pulse-track{height:5px;margin:0 .65rem;background:var(--bg-3);border-radius:4px;overflow:hidden}
+.pulse-track>div{height:100%;background:var(--accent)}
+.pulse-report{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem}
+@container(max-width:650px){.pulse-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.pulse-dashboard .chart-card-row{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -1523,58 +1541,93 @@ function avatarHtml(name,color,size){size=size||30;return `<div class="avatar" s
 
 // ─── PULSE ───────────────────────────────────────────────
 function computeCsat(){
-  const rated=STATE.tickets.filter(t=>t.csat);
-  if(!rated.length)return null;
-  const good=rated.filter(t=>t.csat==='good').length;
-  return {pct:Math.round((good/rated.length)*100),n:rated.length};
+  const rated=STATE.tickets.filter(ticket=>ticket.dbId&&['good','bad'].includes(ticket.csat));
+  const good=rated.filter(ticket=>ticket.csat==='good').length;
+  return {good,total:rated.length,pct:rated.length?Math.round(100*good/rated.length):null};
 }
-function computeAiDeflection(){
-  const withMsgs=STATE.chats.filter(c=>c.messages&&c.messages.length);
-  if(!withMsgs.length)return null;
-  const deflected=withMsgs.filter(c=>!c.messages.some(m=>m.who==='agent')).length;
-  return {pct:Math.round((deflected/withMsgs.length)*100),n:withMsgs.length};
+function pulseWindow(){
+  const end=new Date();
+  const start=new Date(end);
+  start.setHours(0,0,0,0);
+  start.setDate(start.getDate()-6);
+  const fmt=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric'});
+  return {start,end,label:fmt.formatRange(start,end)};
+}
+function pulseConversations(window){
+  return STATE.chats.filter(chat=>{
+    if(!chat.dbId||!chat.createdAt)return false;
+    const date=new Date(chat.createdAt);
+    return date>=window.start&&date<=window.end;
+  });
+}
+function wasResolvedByAria(chat, end){
+  return chat.aiHandled&&chat.status==='done'&&chat.resolvedAt
+    &&new Date(chat.resolvedAt)<=end&&!chat.escalatedTo
+    &&chat.messages?.some(message=>message.who==='aria')
+    &&!chat.messages.some(message=>message.who==='agent');
+}
+function computeAiDeflection(chats, end){
+  const eligible=chats.filter(chat=>chat.status==='done'&&chat.resolvedAt
+    &&new Date(chat.resolvedAt)<=end&&chat.messages?.some(message=>message.who==='aria'));
+  const resolved=eligible.filter(chat=>wasResolvedByAria(chat,end)).length;
+  return {resolved,total:eligible.length,pct:eligible.length?Math.round(100*resolved/eligible.length):null};
+}
+function pulseStats(window){
+  const conversations=pulseConversations(window);
+  const liveChats=STATE.chats.filter(chat=>chat.dbId&&chat.status==='active').length;
+  const tickets=getTicketStatusData();
+  const csat=computeCsat();
+  const aria=computeAiDeflection(conversations,window.end);
+  return {conversations,liveChats,tickets,csat,aria};
+}
+function openPulseChats(){
+  _chatTab='active';
+  _chatSearch='';
+  _activeChatId=null;
+  _chatChannel='all';
+  showSection('chats');
+}
+function openPulseTickets(kind){
+  _ticketSearch='';
+  _ticketServiceLine='all';
+  showSection('tickets');
+  const list=STATE.ticketLists.find(item=>item.kind===kind);
+  if(!list)return;
+  const column=[...document.querySelectorAll('#kanban-wrap [data-col]')]
+    .find(item=>item.dataset.col===String(list.id))?.closest('.kanban-col');
+  column?.scrollIntoView({block:'nearest',inline:'start'});
 }
 function renderPulse(){
-  const fn=currentUser.name.split(' ')[0];
-  const activeChats=STATE.chats.filter(c=>c.status==='active').length;
-  const openTk=STATE.tickets.filter(t=>listKind(t.status)==='active').length;
-  const csat=computeCsat();
-  const deflection=computeAiDeflection();
-  return `
-  <div class="grid-4" style="margin-bottom:1.25rem">
-    <div class="stat-card"><div class="stat-lbl">CSAT</div>${csat?`<div class="stat-val" style="color:var(--green)">${csat.pct}%</div>`:`<div class="stat-val" style="font-size:1rem;color:var(--text-3)">No ratings yet</div>`}</div>
-    <div class="stat-card"><div class="stat-lbl">AI Deflection</div>${deflection?`<div class="stat-val" style="color:var(--accent)">${deflection.pct}%</div>`:`<div class="stat-val" style="font-size:1rem;color:var(--text-3)">No data yet</div>`}</div>
-    <div class="stat-card"><div class="stat-lbl">Active Chats</div><div class="stat-val">${activeChats}</div></div>
-    <div class="stat-card"><div class="stat-lbl">Open Tickets</div><div class="stat-val">${openTk}</div></div>
-  </div>
-  <div class="card"><div class="card-title">Welcome back, ${fn}</div><p style="color:var(--text-3);font-size:.85rem;line-height:1.7">Here's a snapshot of how things are running today. Head to Chats or Tickets to jump into live work, or grab a full report below.</p></div>
-  <div class="card">
-    <div class="chart-card-hd">
-      <div><div class="card-title">Conversation Volume</div></div>
-      ${pulseChartActions('conversations')}
+  const window=pulseWindow();
+  const {liveChats,tickets,csat,aria}=pulseStats(window);
+  return `<div class="pulse-dashboard">
+    <div class="pulse-metrics">
+      <button type="button" class="stat-card pulse-link" onclick="openPulseTickets('active')"><span class="stat-lbl">Open tickets</span><strong class="stat-val">${tickets[0].v}</strong></button>
+      <button type="button" class="stat-card pulse-link" onclick="openPulseChats()"><span class="stat-lbl">Active chats</span><strong class="stat-val">${liveChats}</strong></button>
+      <div class="stat-card"><span class="stat-lbl">AI deflection</span><strong class="stat-val">${aria.pct===null?'—':aria.pct+'%'}</strong><span class="pulse-detail">${aria.resolved} of ${aria.total} ARIA-assisted resolutions</span></div>
+      <div class="stat-card"><span class="stat-lbl">CSAT</span><strong class="stat-val">${csat.pct===null?'—':csat.pct+'%'}</strong><span class="pulse-detail">${csat.total} recorded ratings · All time</span></div>
     </div>
-    ${_pulseView.conversations==='table'?dataTableHtml('conversations'):renderConversationsChart()}
-  </div>
-  <div class="chart-card-row">
+    <div class="pulse-period">${escapeHtml(window.label)}</div>
     <div class="card">
-      <div class="chart-card-hd"><div class="card-title">Ticket Status Breakdown</div>${pulseChartActions('tickets')}</div>
-      ${_pulseView.tickets==='table'?dataTableHtml('tickets'):renderTicketDonut()}
+      <div class="chart-card-hd"><div class="card-title">Conversation volume</div>${pulseChartActions('conversations')}</div>
+      ${_pulseView.conversations==='table'?dataTableHtml('conversations'):renderConversationsChart()}
     </div>
-    <div class="card">
-      <div class="chart-card-hd"><div class="card-title">Conversations by Channel</div>${pulseChartActions('channels')}</div>
-      ${_pulseView.channels==='table'?dataTableHtml('channels'):renderChannelMix()}
+    <div class="chart-card-row">
+      <div class="card">
+        <div class="chart-card-hd"><div class="card-title">Ticket status</div>${pulseChartActions('tickets')}</div>
+        ${_pulseView.tickets==='table'?dataTableHtml('tickets'):renderPulseTicketStatus()}
+      </div>
+      <div class="card">
+        <div class="chart-card-hd"><div class="card-title">Conversations by channel</div>${pulseChartActions('channels')}</div>
+        ${_pulseView.channels==='table'?dataTableHtml('channels'):renderChannelMix()}
+      </div>
     </div>
-  </div>
-  <div class="card">
-    <div class="card-title">Downloadable Reports</div>
-    ${['Monthly Summary: May 2026','QA & CSAT Report: May 2026','ARIA Deflection Report: May 2026'].map(r=>`
-      <div style="display:flex;align-items:center;justify-content:space-between;padding:.75rem 0;border-bottom:1px solid var(--border)">
-        <div><div style="font-weight:500;font-size:.86rem">${r}</div><div style="font-size:.72rem;color:var(--text-3)">PDF · Ready</div></div>
-        <button class="btn btn-ghost btn-sm" onclick="downloadReport('${r}')">Download</button>
-      </div>`).join('')}
+    <div class="card pulse-report">
+      <span>Pulse report · ${escapeHtml(window.label)}</span>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="downloadPulseReport()">Download CSV</button>
+    </div>
   </div>`;
 }
-
 // ─── PULSE CHARTS (inline SVG — no external chart library) ───────
 function showChartTip(evt,text){
   let tip=document.getElementById('chart-tip');
@@ -1592,88 +1645,74 @@ function hideChartTip(){const tip=document.getElementById('chart-tip'); if(tip)t
 // ─── PULSE CHART DATA (shared by the SVG chart, the table view, and CSV export) ───
 // Real trailing-7-day buckets from each conversation's actual timestamps —
 // not a fabricated shape scaled off today's totals.
-function last7DayBuckets(){
-  const days=[];
-  for(let i=6;i>=0;i--){
-    const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-i);
-    days.push(d);
-  }
-  return days;
-}
-function dayBucketLabel(d,isToday){
-  return isToday?'Today':d.toLocaleDateString(undefined,{weekday:'short'});
-}
-function getConversationsChartData(){
-  const days=last7DayBuckets();
-  return days.map((d,i)=>{
-    const next=new Date(d); next.setDate(d.getDate()+1);
-    const v=STATE.chats.filter(c=>{
-      if(!c.createdAt)return false;
-      const t=new Date(c.createdAt).getTime();
-      return t>=d.getTime()&&t<next.getTime();
-    }).length;
-    return {label:dayBucketLabel(d,i===days.length-1),v};
-  });
-}
-function getAriaClosedChartData(){
-  const days=last7DayBuckets();
-  return days.map((d,i)=>{
-    const next=new Date(d); next.setDate(d.getDate()+1);
-    const v=STATE.chats.filter(c=>{
-      if(!c.aiHandled||c.escalatedTo||!c.resolvedAt)return false;
-      const t=new Date(c.resolvedAt).getTime();
-      return t>=d.getTime()&&t<next.getTime();
-    }).length;
-    return {label:dayBucketLabel(d,i===days.length-1),v};
+function getPulseDailyData(){
+  const window=pulseWindow();
+  const chats=pulseConversations(window);
+  return Array.from({length:7},(_,index)=>{
+    const date=new Date(window.start);
+    date.setDate(date.getDate()+index);
+    const tomorrow=new Date(date);
+    tomorrow.setDate(tomorrow.getDate()+1);
+    const opened=chats.filter(chat=>{
+      const created=new Date(chat.createdAt);
+      return created>=date&&created<tomorrow;
+    });
+    return {
+      label:index===6?'Today':date.toLocaleDateString(undefined,{weekday:'short'}),
+      date:date.toLocaleDateString(),
+      opened:opened.length,
+      resolved:opened.filter(chat=>wasResolvedByAria(chat,window.end)).length,
+    };
   });
 }
 function getTicketStatusData(){
-  return [
-    {label:'Active',v:STATE.tickets.filter(t=>listKind(t.status)==='active').length,color:'var(--green)'},
-    {label:'Done',v:STATE.tickets.filter(t=>listKind(t.status)==='done').length,color:'var(--accent)'},
-    {label:'Archived',v:STATE.tickets.filter(t=>listKind(t.status)==='archived').length,color:'var(--text-3)'}
-  ];
+  return [['Active','active'],['Done','done'],['Archived','archived']].map(([label,kind])=>({
+    label,kind,v:STATE.tickets.filter(ticket=>ticket.dbId&&listKind(ticket.status)===kind).length,
+  }));
 }
 function getChannelMixData(){
-  const counts={};
-  STATE.chats.forEach(c=>{counts[c.channel]=(counts[c.channel]||0)+1;});
-  return Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([label,v])=>({label,v}));
+  const counts=new Map();
+  for(const chat of pulseConversations(pulseWindow())){
+    const channel=chat.channel||'Unknown';
+    counts.set(channel,(counts.get(channel)||0)+1);
+  }
+  return [...counts].sort((a,b)=>b[1]-a[1]).map(([label,v])=>({label,v}));
 }
 const PULSE_CHART_TABLES={
-  conversations:{cols:['Day','Conversations','Closed by ARIA'],rows:()=>{
-    const conv=getConversationsChartData(),aria=getAriaClosedChartData();
-    return conv.map((d,i)=>[d.label,d.v,aria[i].v]);
-  }},
+  conversations:{cols:['Opened on','Opened','Resolved by ARIA'],rows:()=>getPulseDailyData().map(d=>[d.date,d.opened,d.resolved])},
   tickets:{cols:['Status','Tickets'],rows:()=>getTicketStatusData().map(d=>[d.label,d.v])},
   channels:{cols:['Channel','Conversations'],rows:()=>getChannelMixData().map(d=>[d.label,d.v])}
 };
 let _pulseView={conversations:'chart',tickets:'chart',channels:'chart'};
-function togglePulseView(key){ _pulseView[key]=_pulseView[key]==='chart'?'table':'chart'; renderSection(); }
+function togglePulseView(key){
+  _pulseView[key]=_pulseView[key]==='chart'?'table':'chart';
+  renderSection();
+  document.getElementById('pulse-view-'+key)?.focus();
+}
 function pulseChartActions(key){
   return `<div class="chart-card-actions">
-    <button class="btn btn-ghost btn-sm" onclick="togglePulseView('${key}')">${_pulseView[key]==='chart'?'View as table':'View as chart'}</button>
-    <button class="btn btn-ghost btn-sm" onclick="downloadChartCsv('${key}')">Download CSV</button>
+    <button class="btn btn-ghost btn-sm" onclick="togglePulseView('${key}')" id="pulse-view-${key}" aria-label="Show ${key} as ${_pulseView[key]==='chart'?'table':'chart'}">${_pulseView[key]==='chart'?'Table':'Chart'}</button>
+    <button class="btn btn-ghost btn-sm" onclick="downloadChartCsv('${key}')" aria-label="Download ${key} CSV">CSV</button>
   </div>`;
 }
 function dataTableHtml(key){
   const spec=PULSE_CHART_TABLES[key]; if(!spec)return '';
   const rows=spec.rows();
   if(!rows.length)return '<div class="empty-state">No data yet.</div>';
-  return `<table class="data-table"><thead><tr>${spec.cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  return `<table class="data-table"><thead><tr>${spec.cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(v=>`<td>${escapeHtml(String(v))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
 function downloadChartCsv(key){
   const spec=PULSE_CHART_TABLES[key]; if(!spec)return;
   const rows=spec.rows();
   if(!rows.length){toast('Nothing to export yet','var(--danger)');return;}
-  const csv=[spec.cols.join(','),...rows.map(r=>r.map(v=>JSON.stringify(String(v))).join(','))].join('\n');
-  const blob=new Blob([csv],{type:'text/csv'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=key+'.csv';a.click();
-  toast('Download started','var(--accent)');
+  downloadPulseCsv(key+'.csv',[spec.cols,...rows]);
 }
 
 function renderConversationsChart(){
-  const data=getConversationsChartData();
-  const ariaData=getAriaClosedChartData();
+  const daily=getPulseDailyData();
+  if(!daily.some(day=>day.opened))return '<div class="empty-state">No conversations in this period</div>';
+  const data=daily.map(day=>({label:day.label,v:day.opened}));
+  const ariaData=daily.map(day=>({label:day.label,v:day.resolved}));
   const w=760,h=180,pad={t:14,r:16,b:26,l:16};
   const innerW=w-pad.l-pad.r,innerH=h-pad.t-pad.b;
   const max=Math.max(...data.map(d=>d.v),...ariaData.map(d=>d.v),1);
@@ -1695,92 +1734,58 @@ function renderConversationsChart(){
   }
   return `
   <div class="chart-legend">
-    <span class="chart-legend-item"><span class="legend-dot" style="background:var(--accent)"></span>All Conversations</span>
-    <span class="chart-legend-item"><span class="legend-dot" style="background:var(--accent-2)"></span>Closed by ARIA</span>
+    <span class="chart-legend-item"><span class="legend-dot" style="background:var(--accent)"></span>Opened</span>
+    <span class="chart-legend-item"><span class="legend-dot" style="background:var(--accent-2)"></span>Resolved by ARIA</span>
   </div>
-  <svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" preserveAspectRatio="none" style="overflow:visible;display:block">
+  <svg role="img" aria-label="Conversations opened and resolved by ARIA by day. Use Table for values." viewBox="0 0 ${w} ${h}" width="100%" height="${h}" preserveAspectRatio="none" style="overflow:visible;display:block">
     ${grid}
     ${bars}
     ${labels}
   </svg>`;
 }
 
-function donutValFontSize(n){
-  const digits=String(n).length;
-  if(digits>=6)return '.95rem';
-  if(digits>=5)return '1.1rem';
-  return '1.4rem';
+function renderPulseTicketStatus(){
+  return `<div class="pulse-list">${getTicketStatusData().map(item=>
+    `<button type="button" class="pulse-row pulse-link" onclick="openPulseTickets('${item.kind}')"><span>${item.label}</span><strong>${item.v}</strong></button>`
+  ).join('')}</div>`;
 }
-function donutLblFontSize(label){
-  const len=(label||'').length;
-  if(len>=11)return '.5rem';
-  if(len>=8)return '.55rem';
-  return '.6rem';
-}
-function renderTicketDonut(){
-  const segments=getTicketStatusData();
-  const total=segments.reduce((a,s)=>a+s.v,0);
-  const size=132,r=(size/2)-14,c=2*Math.PI*r,cx=size/2,cy=size/2;
-  let offset=0;
-  const arcs=total?segments.filter(s=>s.v>0).map(s=>{
-    const frac=s.v/total;
-    const dash=Math.max(frac*c-3,0);
-    const el=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${s.color}" stroke-width="16" stroke-dasharray="${dash.toFixed(2)} ${(c-dash).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})" style="cursor:pointer" onmouseenter="showChartTip(event,'${s.label}: ${s.v} (${Math.round(frac*100)}%)')" onmousemove="moveChartTip(event)" onmouseleave="hideChartTip()"/>`;
-    offset+=frac*c;
-    return el;
-  }).join(''):'';
-  return `<div class="donut-wrap">
-    <div class="donut-svg-wrap">
-      <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--bg-3)" stroke-width="16"/>
-        ${arcs}
-      </svg>
-      <div class="donut-center"><div class="donut-center-val" style="font-size:${donutValFontSize(total)}">${total}</div><div class="donut-center-lbl" style="font-size:${donutLblFontSize('Tickets')}">Tickets</div></div>
-    </div>
-    <div class="legend-list">
-      ${segments.map(s=>`<div class="legend-row"><span class="legend-dot" style="background:${s.color}"></span>${s.label}<span class="legend-val">${s.v}</span></div>`).join('')}
-    </div>
-  </div>`;
-}
-
-const CHART_CHANNEL_COLORS={whatsapp:'#25D366',email:'var(--accent)',instagram:'#E1306C',x:'var(--text-2)',facebook:'#1877F2',phone:'var(--warning)',telegram:'#26A5E4',sms:'var(--accent)',livechat:'var(--accent-2)',tiktok:'var(--text)'};
 function renderChannelMix(){
-  const rows=getChannelMixData().map(d=>[d.label,d.v]);
-  if(!rows.length)return '<div class="empty-state">No conversations yet.</div>';
-  const total=rows.reduce((a,r)=>a+r[1],0);
-  const size=132,r=(size/2)-14,c=2*Math.PI*r,cx=size/2,cy=size/2;
-  let offset=0;
-  const arcs=rows.map(([ch,n])=>{
-    const color=CHART_CHANNEL_COLORS[ch.toLowerCase()]||'var(--accent)';
-    const frac=n/total;
-    const dash=Math.max(frac*c-3,0);
-    const el=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="16" stroke-dasharray="${dash.toFixed(2)} ${(c-dash).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})" style="cursor:pointer" onmouseenter="showChartTip(event,'${ch}: ${n} (${Math.round(frac*100)}%)')" onmousemove="moveChartTip(event)" onmouseleave="hideChartTip()"/>`;
-    offset+=frac*c;
-    return el;
-  }).join('');
-  return `<div class="donut-wrap">
-    <div class="donut-svg-wrap">
-      <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--bg-3)" stroke-width="16"/>
-        ${arcs}
-      </svg>
-      <div class="donut-center"><div class="donut-center-val" style="font-size:${donutValFontSize(total)}">${total}</div><div class="donut-center-lbl" style="font-size:${donutLblFontSize('Conversations')}">Conversations</div></div>
-    </div>
-    <div class="legend-list">
-      ${rows.map(([ch,n])=>{
-        const color=CHART_CHANNEL_COLORS[ch.toLowerCase()]||'var(--accent)';
-        const icon=channelIconSvg(ch,13);
-        return `<div class="legend-row"><span class="legend-dot" style="background:${color}"></span>${icon} ${ch}<span class="legend-val">${n}</span></div>`;
-      }).join('')}
-    </div>
-  </div>`;
+  const rows=getChannelMixData();
+  if(!rows.length)return '<div class="empty-state">No conversations in this period</div>';
+  const total=rows.reduce((sum,row)=>sum+row.v,0);
+  return `<div class="pulse-list">${rows.map(row=>`
+    <div class="pulse-channel">
+      <div class="pulse-row"><span>${escapeHtml(row.label)}</span><strong>${row.v}</strong></div>
+      <div class="pulse-track" aria-hidden="true"><div style="width:${100*row.v/total}%"></div></div>
+    </div>`).join('')}</div>`;
 }
-function downloadReport(name){
-  const blob=new Blob([`Supanta Report\n${name}\nGenerated: ${new Date().toString()}\n\nThis is a placeholder export.`],{type:'text/plain'});
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name.replace(/[^a-z0-9]+/gi,'_')+'.txt'; a.click();
-  toast('Download started','var(--accent)');
+function downloadPulseCsv(filename,rows){
+  const csv=rows.map(row=>row.map(value=>{
+    const text=String(value??'');
+    const safe=/^[\s\u0000]*[=+@-]/.test(text)? "'"+text:text;
+    return '"'+safe.replaceAll('"','""')+'"';
+  }).join(',')).join('\r\n');
+  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  const link=document.createElement('a');
+  link.href=url;
+  link.download=filename;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-
+function downloadPulseReport(){
+  const window=pulseWindow();
+  const {conversations,liveChats,tickets,csat,aria}=pulseStats(window);
+  const activeClient=activeClientId();
+  const workspace=_staffCompanies.find(company=>company.id===activeClient)?.name||currentUser.companyName||'Workspace';
+  downloadPulseCsv('supanta-pulse.csv',[
+    ['Workspace',workspace],['Period',window.label],['Generated',window.end.toISOString()],
+    ['Opened conversations',conversations.length],['ARIA-assisted resolutions',aria.total],
+    ['Resolved by ARIA without a human agent',aria.resolved],['AI deflection (%)',aria.pct],
+    ['CSAT (%) — all recorded ratings',csat.pct],['Positive ratings',csat.good],['Recorded ratings',csat.total],
+    ['Active chats at export',liveChats],...tickets.map(ticket=>[ticket.label+' tickets at export',ticket.v]),
+    [],['Channel','Conversations'],...getChannelMixData().map(row=>[row.label,row.v]),
+  ]);
+}
 // ─── TEAMS ───────────────────────────────────────────────
 function searchIcon(){return `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`;}
 function refocusSearch(id){
