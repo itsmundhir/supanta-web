@@ -476,6 +476,70 @@ input:checked + .slider::before{transform:translateX(18px)}
   }
   .modal-overlay.open > .modal-box { animation: none; }
 }
+/* ARIA panel controls */
+.aria-widget button {
+  font-family: var(--fb);
+}
+.aria-widget button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.aria-widget button:disabled {
+  cursor: default;
+  opacity: .5;
+}
+.aria-panel-tabs {
+  display: flex;
+  gap: 1.25rem;
+  margin: 0 .9rem;
+  border-bottom: 1px solid var(--border);
+}
+.aria-panel-tabs .tab-btn {
+  position: relative;
+  min-height: 42px;
+  padding: .55rem .15rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-2);
+  text-align: left;
+}
+.aria-panel-tabs .tab-btn:is(:hover, .active) {
+  background: transparent;
+  color: var(--text);
+}
+.aria-panel-tabs .tab-btn.active { border-bottom-color: var(--accent); }
+.aria-widget .btn-ghost {
+  min-height: 36px;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-2);
+}
+.aria-widget .btn-ghost:hover {
+  border-color: var(--border-light);
+  background: var(--bg-3);
+  color: var(--text);
+}
+.aria-widget .aria-send-btn,
+.aria-widget .btn-acc {
+  min-height: 38px;
+  padding: .45rem .85rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-weight: 650;
+}
+.aria-widget .aria-chat-close {
+  min-width: 36px;
+  min-height: 36px;
+  margin-left: .25rem;
+}
+.aria-widget .aria-history-item { padding: .6rem .75rem; }
+.aria-widget .aria-history-item time {
+  color: var(--text-2);
+  font-size: .72rem;
+}
+.aria-widget .aria-msg button + button { margin-left: .4rem; }
 </style>
 </head>
 <body>
@@ -715,11 +779,11 @@ input:checked + .slider::before{transform:translateX(18px)}
       <button class="aria-chat-close" onclick="toggleAriaChat()" aria-label="Close ARIA">✕</button>
     </div>
   </div>
-  <div style="display:flex;gap:.4rem;padding:.6rem .85rem 0">
-    <button class="tab-btn active" id="aria-tab-chat" onclick="setAriaTab('chat')" style="flex:1">Chat</button>
-    <button class="tab-btn" id="aria-tab-history" onclick="setAriaTab('history')" style="flex:1">History</button>
+  <div class="aria-panel-tabs">
+    <button class="tab-btn active" id="aria-tab-chat" onclick="setAriaTab('chat')">Chat</button>
+    <button class="tab-btn" id="aria-tab-history" onclick="setAriaTab('history')">History</button>
   </div>
-  <div class="aria-quick-actions" id="aria-quick-actions" hidden>
+  <div class="aria-quick-actions" id="aria-quick-actions" style="display:none">
     <button class="btn btn-ghost btn-sm" onclick="sendAriaMsg('Summarise open tickets')">Summarise open tickets</button>
     <button class="btn btn-ghost btn-sm" onclick="draftAriaPrompt('Create a ticket for ')">Draft a ticket</button>
     <button class="btn btn-ghost btn-sm" onclick="draftAriaPrompt('Search the knowledge base for ')">Search knowledge base</button>
