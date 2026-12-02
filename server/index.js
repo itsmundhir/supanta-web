@@ -273,16 +273,64 @@ app.post('/onboarding/complete', requireAuth, async (req, res) => {
 });
 
 // ─── TEAM INVITES ─────────────────────────────────────────────────────────
-// Replaces two dead Supabase Edge Functions (admin-users / invite-team-member)
-// with one endpoint behind a target flag. Mirrors their old contract: the
-// account is created immediately with a temp password, returned to the
-// inviter to share manually — no invite email is sent.
-function genTempPassword() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%';
-  let pwd = '';
-  for (let i = 0; i < 14; i++) pwd += chars[crypto.randomInt(chars.length)];
-  return pwd;
+const inviteKey = crypto.createHmac('sha256', JWT_SECRET).update('supanta-account-invite').digest();
+
+async function sendAccountInvite(email, userId, pendingPassword) {
+  const token = jwt.sign({ sub: userId, pendingPassword }, inviteKey, { expiresIn: '48h' });
+  const url = new URL('/auth/accept-invite', PUBLIC_BASE_URL);
+  url.searchParams.set('token', token);
+  const response = await fetch('https://api.postmarkapp.com/email', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Postmark-Server-Token': process.env.POSTMARK_API_TOKEN || '' },
+    body: JSON.stringify({
+      From: process.env.POSTMARK_FROM_EMAIL || 'billing@supanta.com',
+      To: email,
+      Subject: 'Set up your Supanta account',
+      TextBody: 'Set your Supanta password within 48 hours: ' + url,
+      TrackLinks: 'None',
+    }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) throw new Error('Invite email rejected');
 }
+
+app.get('/auth/accept-invite', (req, res) => {
+  const token = escapeHtml(String(req.query.token || ''));
+  res.set('Cache-Control', 'no-store').set('Referrer-Policy', 'no-referrer');
+  res.send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Set your Supanta password</title><main><h1>Set your password</h1>
+    <form method="post" action="/auth/accept-invite">
+      <input type="hidden" name="token" value="${token}">
+      <label for="password">New password</label>
+      <input id="password" name="password" type="password" autocomplete="new-password" minlength="12" required>
+      <button type="submit">Set password</button>
+    </form></main></html>`);
+});
+
+app.post('/auth/accept-invite', express.urlencoded({ extended: false, limit: '8kb' }), async (req, res, next) => {
+  res.set('Cache-Control', 'no-store').set('Referrer-Policy', 'no-referrer');
+  let invite;
+  try {
+    invite = jwt.verify(String(req.body.token || ''), inviteKey, { algorithms: ['HS256'] });
+  } catch {
+    return res.status(400).send('This invite has expired or is invalid. Ask your admin to resend it.');
+  }
+  const password = String(req.body.password || '');
+  if (password.length < 12 || Buffer.byteLength(password) > 72) {
+    return res.status(400).send('Use at least 12 characters and no more than 72 bytes.');
+  }
+  try {
+    const hash = await bcrypt.hash(password, 10);
+    const { rowCount } = await pool.query(
+      'update auth.users set encrypted_password = $1, updated_at = now() where id = $2 and encrypted_password = $3 and deleted_at is null',
+      [hash, invite.sub, invite.pendingPassword]
+    );
+    if (!rowCount) return res.status(400).send('This invite has already been used or is invalid.');
+    res.redirect(303, 'https://supanta.com/login');
+  } catch (error) {
+    next(error);
+  }
+});
 
 app.post('/team/invite', requireAuth, async (req, res) => {
   const inviter = await getProfile(req.auth.sub);
@@ -309,9 +357,6 @@ app.post('/team/invite', requireAuth, async (req, res) => {
   } else if (target === 'staff') {
     if (inviter.role !== 'admin' && inviter.role !== 'super_admin') {
       return res.status(403).json({ error: 'Only Supanta staff admins can invite staff accounts' });
-    }
-    if (!/^[^\s@]+@supanta\.com$/i.test(email)) {
-      return res.status(400).json({ error: 'Staff accounts must use a @supanta.com address' });
     }
     role = 'admin';
     clientId = null;
@@ -349,17 +394,29 @@ app.post('/team/invite', requireAuth, async (req, res) => {
   try {
     await client.query('BEGIN');
     const { rows: existing } = await client.query(
-      'select id from auth.users where lower(email) = $1 and deleted_at is null',
+      `select u.id, u.encrypted_password, p.role, p.client_id, p.assigned_clients, c.company_name
+       from auth.users u left join public.user_profiles p on p.id = u.id
+       left join public.clients c on c.id = p.client_id
+       where lower(u.email) = $1 and u.deleted_at is null`,
       [email]
     );
     if (existing[0]) {
       await client.query('ROLLBACK');
+      const account = existing[0];
+      const canResend = target === 'new_client'
+        ? account.company_name === company && hasClientAccess(inviter, account.client_id)
+        : target === 'staff'
+          ? (account.assigned_clients || []).every(id => hasClientAccess(inviter, id))
+          : account.client_id === clientId;
+      if (canResend && account.role === role && account.encrypted_password?.startsWith('invite:')) {
+        const emailSent = await sendAccountInvite(email, account.id, account.encrypted_password).then(() => true, () => false);
+        return res.json({ success: true, email_sent: emailSent, resent: true, user_id: account.id });
+      }
       return res.status(400).json({ error: 'An account with that email already exists' });
     }
 
     const userId = crypto.randomUUID();
-    const tempPassword = genTempPassword();
-    const hash = await bcrypt.hash(tempPassword, 10);
+    const hash = 'invite:' + crypto.randomBytes(24).toString('hex');
 
     await client.query(
       `insert into auth.users (id, email, encrypted_password, created_at, updated_at)
@@ -387,7 +444,8 @@ app.post('/team/invite', requireAuth, async (req, res) => {
     );
 
     await client.query('COMMIT');
-    res.json({ success: true, temp_password: tempPassword, user_id: userId });
+    const emailSent = await sendAccountInvite(email, userId, hash).then(() => true, () => false);
+    res.json({ success: true, email_sent: emailSent, user_id: userId });
   } catch (e) {
     await client.query('ROLLBACK');
     console.error('team invite error', e);
