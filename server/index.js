@@ -49,7 +49,7 @@ function issueSession(authUser, profile) {
 
 async function getProfile(userId) {
   const { rows } = await pool.query(
-    `select p.id, p.full_name, p.email, p.role, p.client_id, p.job_title, p.links, p.cookie_consent,
+    `select p.id, p.full_name, p.email, p.role, p.client_id, p.job_title, p.links, p.cookie_consent, p.assigned_clients,
             c.company_name, c.account_type
      from public.user_profiles p
      left join public.clients c on c.id = p.client_id
@@ -307,6 +307,9 @@ app.post('/team/invite', requireAuth, async (req, res) => {
     clientId = null;
     company = null;
     assignedClients = Array.isArray(req.body.assigned_clients) ? req.body.assigned_clients.map(String) : [];
+    if (inviter.role === 'admin' && assignedClients.some(id => !hasClientAccess(inviter, id))) {
+      return res.status(403).json({ error: 'Staff assignments must be within your assigned clients' });
+    }
   } else if (target === 'client_team') {
     role = 'client';
     assignedClients = null;
@@ -321,6 +324,7 @@ app.post('/team/invite', requireAuth, async (req, res) => {
       // has to come from the request instead.
       clientId = String(req.body.client_id || '').trim();
       if (!clientId) return res.status(400).json({ error: 'Missing client_id' });
+      if (!hasClientAccess(inviter, clientId)) return res.status(403).json({ error: 'Not allowed' });
       const { rows: clientRows } = await pool.query('select company_name from public.clients where id = $1', [clientId]);
       if (!clientRows[0]) return res.status(404).json({ error: 'Client not found' });
       company = clientRows[0].company_name || null;
@@ -370,7 +374,7 @@ app.post('/team/invite', requireAuth, async (req, res) => {
 });
 
 // ─── INVOICE NOTIFY (email) ──────────────────────────────────────────────
-app.post('/invoices/notify', requireAuth, async (req, res) => {
+app.post('/invoices/notify', requireAuth, loadClientAccessProfile, async (req, res) => {
   if (!(await isInternalUser(req.auth.sub))) {
     return res.status(403).json({ error: 'Only Supanta staff can send invoice notifications.' });
   }
@@ -382,6 +386,9 @@ app.post('/invoices/notify', requireAuth, async (req, res) => {
   const { rows: invRows } = await pool.query('select * from public.invoices where id = $1', [invoiceId]);
   const invoice = invRows[0];
   if (!invoice) return res.status(404).json({ error: 'Invoice not found' });
+  if (!hasClientAccess(req.clientAccessProfile, invoice.client_id)) {
+    return res.status(403).json({ error: 'Not allowed' });
+  }
 
   const { rows: clientRows } = await pool.query('select company_name, billing_emails, email from public.clients where id = $1', [invoice.client_id]);
   const client = clientRows[0];
@@ -605,21 +612,30 @@ function safeInvoicePath(raw) {
   return normalized;
 }
 
-// Invoices belong to one client; the path's first segment is always that
-// client's id (see createInvoice() in app.html), so this is enough to check
-// without a DB round-trip — same access shape as the invoices RLS policies.
-function canAccessInvoicePath(auth, invoicePath) {
-  if (auth.app_role === 'admin' || auth.app_role === 'super_admin') return true;
-  const clientSegment = invoicePath.split('/')[0];
-  return !!auth.client_id && clientSegment === auth.client_id;
+async function loadClientAccessProfile(req, res, next) {
+  try {
+    const { rows } = await pool.query(
+      'select role, client_id, assigned_clients from public.user_profiles where id = $1',
+      [req.auth.sub]
+    );
+    if (!rows[0]) return res.status(403).json({ error: 'Not allowed' });
+    req.clientAccessProfile = rows[0];
+    next();
+  } catch (error) {
+    next(error);
+  }
 }
 
-app.post('/storage/invoices', requireAuth, express.raw({ type: 'application/pdf', limit: '20mb' }), (req, res) => {
-  if (req.auth.app_role !== 'admin' && req.auth.app_role !== 'super_admin') {
+app.post('/storage/invoices', requireAuth, loadClientAccessProfile, express.raw({ type: 'application/pdf', limit: '20mb' }), (req, res) => {
+  const profile = req.clientAccessProfile;
+  if (profile.role !== 'admin' && profile.role !== 'super_admin') {
     return res.status(403).json({ error: 'Not allowed' });
   }
   const invoicePath = safeInvoicePath(req.query.path);
   if (!invoicePath) return res.status(400).json({ error: 'Invalid path' });
+  if (!hasClientAccess(profile, invoicePath.split(path.sep)[0])) {
+    return res.status(403).json({ error: 'Not allowed' });
+  }
   const fullPath = path.join(UPLOADS_DIR, invoicePath);
   fs.mkdirSync(path.dirname(fullPath), { recursive: true });
   fs.writeFileSync(fullPath, req.body);
@@ -629,10 +645,12 @@ app.post('/storage/invoices', requireAuth, express.raw({ type: 'application/pdf'
 // Mirrors _sb.storage.from('invoices').createSignedUrl(path, 60): a link
 // good for 60 seconds, usable without an Authorization header (it gets
 // opened directly via window.open), because the token itself is the proof.
-app.get('/storage/invoices/sign', requireAuth, (req, res) => {
+app.get('/storage/invoices/sign', requireAuth, loadClientAccessProfile, (req, res) => {
   const invoicePath = safeInvoicePath(req.query.path);
   if (!invoicePath) return res.status(400).json({ error: 'Invalid path' });
-  if (!canAccessInvoicePath(req.auth, invoicePath)) return res.status(403).json({ error: 'Not allowed' });
+  if (!hasClientAccess(req.clientAccessProfile, invoicePath.split(path.sep)[0])) {
+    return res.status(403).json({ error: 'Not allowed' });
+  }
   const fullPath = path.join(UPLOADS_DIR, invoicePath);
   if (!fs.existsSync(fullPath)) return res.status(404).json({ error: 'Not found' });
   const token = jwt.sign({ path: invoicePath, purpose: 'invoice-download' }, JWT_SECRET, { expiresIn: 60 });
@@ -666,9 +684,13 @@ app.get('/storage/invoices/download', (req, res) => {
 // Phase 2 (planned): read-only tools (search_tickets, search_knowledge_base,
 // get_client_summary) so it can answer questions, not just take actions.
 
-async function hasClientAccess(auth, targetClientId) {
-  if (auth.app_role === 'admin' || auth.app_role === 'super_admin') return true;
-  return auth.client_id === targetClientId;
+function hasClientAccess(profile, targetClientId) {
+  if (!targetClientId) return false;
+  if (profile.role === 'super_admin') return true;
+  if (profile.role === 'admin') {
+    return (profile.assigned_clients || []).includes(targetClientId);
+  }
+  return profile.client_id === targetClientId;
 }
 
 const ASSISTANT_SYSTEM_PROMPT = `You are ARIA, the staff-facing assistant inside the Supanta dashboard. You help staff manage tickets, deliverables, knowledge base entries, and groups for the business they're currently viewing, and answer questions about the current state of their account.
@@ -898,13 +920,13 @@ async function executeAssistantTool(toolName, input, clientId, auth) {
   }
 }
 
-app.post('/assistant/chat', requireAuth, async (req, res) => {
+app.post('/assistant/chat', requireAuth, loadClientAccessProfile, async (req, res) => {
   const anthropicKey = process.env.ANTHROPIC_API_KEY;
   if (!anthropicKey) return res.status(500).json({ error: 'Assistant is not configured yet — missing ANTHROPIC_API_KEY.' });
 
   const clientId = String(req.body.client_id || '');
   if (!clientId) return res.status(400).json({ error: 'Missing client_id' });
-  if (!(await hasClientAccess(req.auth, clientId))) return res.status(403).json({ error: 'Not allowed' });
+  if (!hasClientAccess(req.clientAccessProfile, clientId)) return res.status(403).json({ error: 'Not allowed' });
 
   const message = String(req.body.message || '').slice(0, 2000);
   const history = Array.isArray(req.body.history)
@@ -942,7 +964,10 @@ app.post('/assistant/chat', requireAuth, async (req, res) => {
       messages.push({ role: 'assistant', content });
       const toolResults = [];
       for (const tu of toolUses) {
-        const result = await executeAssistantTool(tu.name, tu.input, clientId, req.auth);
+        const result = await executeAssistantTool(tu.name, tu.input, clientId, {
+          ...req.auth,
+          app_role: req.clientAccessProfile.role,
+        });
         toolResults.push({ type: 'tool_result', tool_use_id: tu.id, content: JSON.stringify(result) });
       }
       messages.push({ role: 'user', content: toolResults });
