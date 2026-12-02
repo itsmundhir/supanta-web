@@ -547,7 +547,14 @@ input:checked + .slider::before{transform:translateX(18px)}
 .pulse-link:hover{border-color:var(--accent)}
 .pulse-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pulse-detail,.pulse-period{font-size:.76rem;color:var(--text-2)}
-.pulse-period{margin-bottom:.85rem}
+.pulse-range-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.6rem;margin-bottom:.85rem}
+.pulse-range{display:flex;flex-wrap:wrap;gap:.25rem}
+.pulse-range button{min-height:36px}
+.pulse-range button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+@media(max-width:900px){
+  .aria-widget{width:100%;height:100dvh;bottom:auto}
+  .aria-chat-input-row{padding-bottom:max(.85rem,env(safe-area-inset-bottom))}
+}
 .pulse-dashboard .chart-card-hd,.pulse-dashboard .chart-card-actions,.pulse-dashboard .chart-legend{flex-wrap:wrap;gap:.5rem}
 .pulse-dashboard .chart-card-actions{flex-shrink:1}
 .pulse-dashboard .chart-card-row>.card{min-width:0}
@@ -1545,11 +1552,19 @@ function computeCsat(){
   const good=rated.filter(ticket=>ticket.csat==='good').length;
   return {good,total:rated.length,pct:rated.length?Math.round(100*good/rated.length):null};
 }
+let _pulseRange='week';
+const PULSE_RANGES={day:1,week:7,month:30};
+function setPulseRange(range){
+  if(!Object.hasOwn(PULSE_RANGES,range))return;
+  _pulseRange=range;
+  renderSection();
+  document.getElementById('pulse-range-'+range)?.focus();
+}
 function pulseWindow(){
   const end=new Date();
   const start=new Date(end);
   start.setHours(0,0,0,0);
-  start.setDate(start.getDate()-6);
+  start.setDate(start.getDate()-(PULSE_RANGES[_pulseRange]-1));
   const fmt=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric'});
   return {start,end,label:fmt.formatRange(start,end)};
 }
@@ -1607,7 +1622,12 @@ function renderPulse(){
       <div class="stat-card"><span class="stat-lbl">AI deflection</span><strong class="stat-val">${aria.pct===null?'—':aria.pct+'%'}</strong><span class="pulse-detail">${aria.resolved} of ${aria.total} ARIA-assisted resolutions</span></div>
       <div class="stat-card"><span class="stat-lbl">CSAT</span><strong class="stat-val">${csat.pct===null?'—':csat.pct+'%'}</strong><span class="pulse-detail">${csat.total} recorded ratings · All time</span></div>
     </div>
-    <div class="pulse-period">${escapeHtml(window.label)}</div>
+    <div class="pulse-range-row">
+      <span class="pulse-period">${escapeHtml(window.label)}</span>
+      <div class="pulse-range" role="group" aria-label="Reporting period">
+        ${['day','week','month'].map(range=>`<button type="button" id="pulse-range-${range}" class="btn btn-ghost btn-sm" aria-pressed="${_pulseRange===range}" onclick="setPulseRange('${range}')">${range[0].toUpperCase()+range.slice(1)}</button>`).join('')}
+      </div>
+    </div>
     <div class="card">
       <div class="chart-card-hd"><div class="card-title">Conversation volume</div>${pulseChartActions('conversations')}</div>
       ${_pulseView.conversations==='table'?dataTableHtml('conversations'):renderConversationsChart()}
@@ -1648,20 +1668,25 @@ function hideChartTip(){const tip=document.getElementById('chart-tip'); if(tip)t
 function getPulseDailyData(){
   const window=pulseWindow();
   const chats=pulseConversations(window);
-  return Array.from({length:7},(_,index)=>{
-    const date=new Date(window.start);
-    date.setDate(date.getDate()+index);
-    const tomorrow=new Date(date);
-    tomorrow.setDate(tomorrow.getDate()+1);
+  const hourly=_pulseRange==='day';
+  const count=hourly?window.end.getHours()+1:PULSE_RANGES[_pulseRange];
+  const hourFormat=new Intl.DateTimeFormat(undefined,{hour:'numeric'});
+  const dateFormat=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'});
+  return Array.from({length:count},(_,index)=>{
+    const start=new Date(window.start);
+    if(hourly)start.setHours(index);
+    else start.setDate(start.getDate()+index);
+    const end=new Date(start);
+    if(hourly)end.setHours(end.getHours()+1);
+    else end.setDate(end.getDate()+1);
     const opened=chats.filter(chat=>{
       const created=new Date(chat.createdAt);
-      return created>=date&&created<tomorrow;
+      return created>=start&&created<end;
     });
+    const label=hourly?hourFormat.format(start):dateFormat.format(start);
     return {
-      label:index===6?'Today':date.toLocaleDateString(undefined,{weekday:'short'}),
-      date:date.toLocaleDateString(),
-      opened:opened.length,
-      resolved:opened.filter(chat=>wasResolvedByAria(chat,window.end)).length,
+      label,date:hourly?start.toLocaleString():start.toLocaleDateString(),
+      opened:opened.length,resolved:opened.filter(chat=>wasResolvedByAria(chat,window.end)).length,
     };
   });
 }
@@ -1719,7 +1744,8 @@ function renderConversationsChart(){
   const n=data.length;
   const slotW=innerW/n;
   const barW=Math.min(22,slotW*.32);
-  const gap=4;
+  const gap=Math.min(4,slotW*.12);
+  const labelStep=Math.ceil(n/6);
   const grid=[pad.t,pad.t+innerH/2,pad.t+innerH].map(y=>`<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${w-pad.r}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-width="1"/>`).join('');
   let bars='',labels='';
   for(let i=0;i<n;i++){
@@ -1730,7 +1756,7 @@ function renderConversationsChart(){
     const y1=pad.t+innerH-h1, y2=pad.t+innerH-h2;
     bars+=`<rect x="${x1.toFixed(1)}" y="${y1.toFixed(1)}" width="${barW.toFixed(1)}" height="${h1.toFixed(1)}" rx="3" fill="var(--accent)" style="cursor:pointer" onmouseenter="showChartTip(event,'${data[i].label}: ${v1} conversation${v1===1?'':'s'}')" onmousemove="moveChartTip(event)" onmouseleave="hideChartTip()"/>`;
     bars+=`<rect x="${x2.toFixed(1)}" y="${y2.toFixed(1)}" width="${barW.toFixed(1)}" height="${h2.toFixed(1)}" rx="3" fill="var(--accent-2)" style="cursor:pointer" onmouseenter="showChartTip(event,'${ariaData[i].label}: ${v2} closed by ARIA')" onmousemove="moveChartTip(event)" onmouseleave="hideChartTip()"/>`;
-    labels+=`<text x="${slotCx.toFixed(1)}" y="${h-6}" font-size="10" fill="var(--text-3)" text-anchor="middle">${data[i].label}</text>`;
+    if(i%labelStep===0)labels+=`<text x="${slotCx.toFixed(1)}" y="${h-6}" font-size="10" fill="var(--text-3)" text-anchor="middle">${data[i].label}</text>`;
   }
   return `
   <div class="chart-legend">
@@ -1778,7 +1804,7 @@ function downloadPulseReport(){
   const activeClient=activeClientId();
   const workspace=_staffCompanies.find(company=>company.id===activeClient)?.name||currentUser.companyName||'Workspace';
   downloadPulseCsv('supanta-pulse.csv',[
-    ['Workspace',workspace],['Period',window.label],['Generated',window.end.toISOString()],
+    ['Workspace',workspace],['Range',_pulseRange],['Period',window.label],['Generated',window.end.toISOString()],
     ['Opened conversations',conversations.length],['ARIA-assisted resolutions',aria.total],
     ['Resolved by ARIA without a human agent',aria.resolved],['AI deflection (%)',aria.pct],
     ['CSAT (%) — all recorded ratings',csat.pct],['Positive ratings',csat.good],['Recorded ratings',csat.total],
