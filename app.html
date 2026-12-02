@@ -4227,7 +4227,11 @@ function pushNotification(text){
   saveState();
   if(activeClientId()&&_sb){
     _sb.from('notifications').insert({client_id:activeClientId(),text,read:false}).select().single()
-      .then(({data,error})=>{ if(!error&&data)n.dbId=data.id; }).catch(()=>{});
+      .then(async ({data,error})=>{
+        if(error||!data)return;
+        n.dbId=data.id;
+        if(n.read)await persistNotificationReads([n]);
+      }).catch(()=>{});
   }
   renderShell();
   if(currentSection==='notifications')renderSection();
@@ -4244,18 +4248,43 @@ function logActivity(action,target,actorName){
   }
   if(currentSection==='notifications'&&_notifTab==='activity')renderSection();
 }
-function markRead(id){
+async function persistNotificationReads(notifications){
+  const workspaceId=activeClientId();
+  const workspaceNotifications=STATE.notifications;
+  const ids=notifications.map(n=>n.dbId).filter(Boolean);
+  const saved=new Set();
+  try{
+    if(ids.length){
+      const {data,error}=await _sb.from('notifications').update({read:true})
+        .eq('client_id',workspaceId).in('id',ids).select('id');
+      if(error)throw error;
+      (data||[]).forEach(row=>saved.add(row.id));
+    }
+  }catch{}
+  notifications.forEach(n=>{
+    if(!n.dbId||saved.has(n.dbId))n.read=true;
+  });
+  if(activeClientId()===workspaceId&&STATE.notifications===workspaceNotifications){
+    saveState();
+    renderShell();
+    if(currentSection==='notifications')renderSection();
+  }
+  if(saved.size){
+    await refreshStaffNotifCounts();
+    renderCompanySwitcher();
+  }
+  if(saved.size!==ids.length){
+    toast('Could not mark all selected notifications as read','var(--danger)');
+  }
+  return saved.size===ids.length;
+}
+async function markRead(id){
   const n=STATE.notifications.find(x=>x.id===id);
-  if(!n)return;
-  n.read=true;saveState();renderShell();renderSection();
-  if(n.dbId&&_sb){ try{ _sb.from('notifications').update({read:true}).eq('id',n.dbId); }catch(e){} }
+  if(!n||n.read)return;
+  await persistNotificationReads([n]);
 }
 function markAllRead(){
-  STATE.notifications.forEach(n=>{
-    n.read=true;
-    if(n.dbId&&_sb){ try{ _sb.from('notifications').update({read:true}).eq('id',n.dbId); }catch(e){} }
-  });
-  saveState();renderShell();renderSection();
+  return persistNotificationReads(STATE.notifications.filter(n=>!n.read));
 }
 function toggleNotifPanel(){
   const p=document.getElementById('notif-panel');
@@ -4879,7 +4908,7 @@ function addFileToKnowledgeBase(file){
 // ─── ARIA TASK ROUTER — lets ARIA perform actions, not just answer questions ───
 // Runs entirely against this business's own STATE (already scoped by currentUser.companyId
 // via the auth/session check in boot()), so actions can never touch another company's data.
-function tryAriaAction(text,file){
+async function tryAriaAction(text,file){
   const t=text.trim();
   const low=t.toLowerCase();
 
@@ -4924,8 +4953,9 @@ function tryAriaAction(text,file){
 
   m=low.match(/^mark all notifications? as read$/);
   if(m){
-    markAllRead();
-    return `Done: all notifications are marked as read.`;
+    return await markAllRead()
+      ? 'All notifications are marked as read.'
+      : 'Some notifications could not be marked as read.';
   }
 
   m=low.match(/^(?:switch to|use|turn on)\s+(dark|light)(?:\s+mode)?$/);
@@ -5049,7 +5079,7 @@ async function sendAriaMsg(){
   ariaAppend('user',`${file?`📎 <strong>${file.name}</strong>${msg?'<br>':''}`:''}${msg}`);
   inp.value='';inp.style.height='';clearAriaAttachment();
 
-  const actionReply=tryAriaAction(msg,file);
+  const actionReply=await tryAriaAction(msg,file);
   if(actionReply!==null){
     const typing=document.createElement('div');typing.className='aria-msg aria-msg-bot';typing.id='aria-typing';typing.innerHTML=typingDotsHtml();
     msgs.appendChild(typing);msgs.scrollTop=msgs.scrollHeight;
