@@ -296,7 +296,17 @@ app.post('/team/invite', requireAuth, async (req, res) => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Enter a valid email address' });
 
   let role, clientId, company, assignedClients;
-  if (target === 'staff') {
+  if (target === 'new_client') {
+    if (inviter.role !== 'admin' && inviter.role !== 'super_admin') {
+      return res.status(403).json({ error: 'Only Supanta staff admins can create clients' });
+    }
+    company = String(req.body.company_name || '').trim();
+    if (!company || company.length > 200 || full_name.length > 200 || email.length > 254) {
+      return res.status(400).json({ error: 'Enter a valid company name, contact name and email' });
+    }
+    role = 'client_admin';
+    assignedClients = null;
+  } else if (target === 'staff') {
     if (inviter.role !== 'admin' && inviter.role !== 'super_admin') {
       return res.status(403).json({ error: 'Only Supanta staff admins can invite staff accounts' });
     }
@@ -356,6 +366,20 @@ app.post('/team/invite', requireAuth, async (req, res) => {
        values ($1, $2, $3, now(), now())`,
       [userId, email, hash]
     );
+    if (target === 'new_client') {
+      const { rows: clients } = await client.query(
+        `insert into public.clients (user_id, company_name, contact_name, email, plan, status, currency, account_type)
+         values ($1, $2, $3, $4, 'Starter', 'onboarding', 'USD', 'customer') returning id`,
+        [userId, company, full_name, email]
+      );
+      clientId = clients[0].id;
+      if (inviter.role === 'admin') {
+        await client.query(
+          'update public.user_profiles set assigned_clients = array_append(coalesce(assigned_clients, ARRAY[]::uuid[]), $1) where id = $2',
+          [clientId, req.auth.sub]
+        );
+      }
+    }
     await client.query(
       `insert into public.user_profiles (id, full_name, email, role, client_id, job_title, company, status, assigned_clients)
        values ($1, $2, $3, $4, $5, $6, $7, 'active', $8::uuid[])`,
@@ -370,6 +394,56 @@ app.post('/team/invite', requireAuth, async (req, res) => {
     res.status(500).json({ error: e.message || 'Could not create account' });
   } finally {
     client.release();
+  }
+});
+
+app.delete('/clients/:id', requireAuth, loadClientAccessProfile, async (req, res, next) => {
+  if (req.clientAccessProfile.role !== 'super_admin') {
+    return res.status(403).json({ error: 'Only super admins can delete clients' });
+  }
+  const { id } = req.params;
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) {
+    return res.status(400).json({ error: 'Invalid client ID' });
+  }
+  let db;
+  try {
+    db = await pool.connect();
+    await db.query('BEGIN');
+    const { rows: [client] } = await db.query(
+      'select user_id, account_type, status from public.clients where id = $1 for update',
+      [id]
+    );
+    if (!client) {
+      await db.query('ROLLBACK');
+      return res.status(404).json({ error: 'Client not found' });
+    }
+    const { rows: members } = await db.query(
+      'select id, role from public.user_profiles where client_id = $1 for update',
+      [id]
+    );
+    if (client.account_type !== 'customer' || client.status !== 'onboarding'
+        || members.length !== 1 || members[0].id !== client.user_id || members[0].role !== 'client_admin'
+        || (await db.query('select 1 from public.invoices where client_id = $1 limit 1', [id])).rowCount) {
+      await db.query('ROLLBACK');
+      return res.status(409).json({ error: 'Only onboarding customer workspaces with one owner and no invoices can be deleted here' });
+    }
+    await db.query('delete from public.user_profiles where id = $1', [client.user_id]);
+    await db.query('delete from public.clients where id = $1', [id]);
+    await db.query('delete from auth.users where id = $1', [client.user_id]);
+    await db.query(
+      'update public.user_profiles set assigned_clients = array_remove(assigned_clients, $1) where $1 = any(assigned_clients)',
+      [id]
+    );
+    await db.query('COMMIT');
+    res.sendStatus(204);
+  } catch (error) {
+    if (db) await db.query('ROLLBACK');
+    if (error.code === '23503') {
+      return res.status(409).json({ error: 'This workspace has linked records and cannot be deleted here' });
+    }
+    next(error);
+  } finally {
+    if (db) db.release();
   }
 });
 

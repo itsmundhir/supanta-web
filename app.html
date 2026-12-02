@@ -3336,6 +3336,9 @@ function renderClientsAdmin(){
   if(_clientsAdminList===null)loadClientsAdminList().then(()=>{ if(currentSection==='clients-admin')renderSection(); });
   const list=_clientsAdminList||[];
   return `
+  ${currentUser.isStaff?`<div style="display:flex;justify-content:flex-end;margin-bottom:1rem">
+    <button type="button" class="btn btn-acc" onclick="openAddClientModal()">Add client</button>
+  </div>`:''}
   <div class="card" style="padding:0">
     ${list.length?`<table class="rb-table">
       <thead><tr><th>Company</th><th>Account Type</th><th>Plan</th><th>Status</th><th>Health</th><th>Monthly Value</th><th></th></tr></thead>
@@ -3347,7 +3350,11 @@ function renderClientsAdmin(){
           <td>${escapeHtml(c.status||'—')}</td>
           <td>${escapeHtml(c.health||'—')}</td>
           <td>${c.monthly_value?(c.currency==='USD'?'$':c.currency+' ')+Number(c.monthly_value).toLocaleString():'—'}</td>
-          <td><button class="btn btn-ghost btn-sm" onclick="openEditClientModal('${c.id}')">Edit</button></td>
+          <td>
+            <button class="btn btn-ghost btn-sm" onclick="openEditClientModal('${c.id}')">Edit</button>
+            ${currentUser.role==='super_admin'&&c.account_type==='customer'&&c.status==='onboarding'
+              ?`<button type="button" class="btn btn-ghost btn-sm" onclick="openDeleteClientModal('${c.id}')">Delete</button>`:''}
+          </td>
         </tr>`).join('')}
       </tbody>
     </table>`:_clientsAdminList===null?loadingHtml():'<div class="empty-state">No clients found.</div>'}
@@ -3360,6 +3367,92 @@ async function loadClientsAdminList(){
     _clientsAdminList=data||[];
   }catch(e){ _clientsAdminList=[]; }
 }
+function openAddClientModal(){
+  document.getElementById('ci-title').textContent='Add client';
+  document.getElementById('ci-body').innerHTML=`
+    <form onsubmit="saveNewClient(event)">
+      <div class="form-group"><label for="new-client-company">Company name</label>
+        <input class="rb-input" id="new-client-company" name="company_name" required maxlength="200"></div>
+      <div class="form-group"><label for="new-client-contact">Contact name</label>
+        <input class="rb-input" id="new-client-contact" name="full_name" required maxlength="200"></div>
+      <div class="form-group"><label for="new-client-email">Contact email</label>
+        <input class="rb-input" id="new-client-email" name="email" type="email" required maxlength="254"></div>
+      <p style="margin-bottom:1rem;color:var(--text-2)">Creates a customer workspace and a client admin login. Share the temporary password with the contact directly.</p>
+      <p role="alert" class="form-group"></p>
+      <button type="submit" class="btn btn-acc">Create client</button>
+    </form>`;
+  openModal('modal-connect-int');
+}
+
+async function saveNewClient(event){
+  event.preventDefault();
+  const form=event.currentTarget;
+  const submit=form.querySelector('button[type="submit"]');
+  if(submit.disabled)return;
+  const error=form.querySelector('[role="alert"]');
+  error.textContent='';
+  submit.disabled=true;
+  try{
+    const data=await authFetch('/team/invite',{
+      method:'POST',
+      body:JSON.stringify({...Object.fromEntries(new FormData(form)),target:'new_client'})
+    });
+    const title=document.getElementById('ci-title');
+    title.textContent='Client created';
+    const body=document.getElementById('ci-body');
+    body.innerHTML='<p>Share this temporary password securely with the client admin. Copy it before closing this dialog.</p><p style="margin-top:1rem"><code></code></p>';
+    body.querySelector('code').textContent=data.temp_password;
+    await loadClientsAdminList();
+    if(currentSection==='clients-admin')renderSection();
+    toast('Client created','var(--green)');
+  }catch(e){
+    error.textContent=e.message||'Could not create client.';
+  }finally{
+    submit.disabled=false;
+  }
+}
+
+function openDeleteClientModal(id){
+  const client=(_clientsAdminList||[]).find(item=>item.id===id);
+  if(currentUser.role!=='super_admin'||!client)return;
+  document.getElementById('ci-title').textContent='Delete '+client.company_name;
+  document.getElementById('ci-body').innerHTML=`
+    <form onsubmit="deleteClient(event, '${id}')">
+      <p class="form-group">This permanently deletes the workspace and its client admin login. Type the company name to confirm.</p>
+      <div class="form-group"><label for="delete-client-name">Company name</label>
+        <input class="rb-input" id="delete-client-name" required></div>
+      <p class="form-group" role="alert"></p>
+      <button type="submit" class="btn btn-acc">Delete client</button>
+    </form>`;
+  openModal('modal-connect-int');
+}
+
+async function deleteClient(event,id){
+  event.preventDefault();
+  const form=event.currentTarget;
+  const submit=form.querySelector('button[type="submit"]');
+  const error=form.querySelector('[role="alert"]');
+  const client=(_clientsAdminList||[]).find(item=>item.id===id);
+  if(submit.disabled||!client)return;
+  if(form.querySelector('input').value.trim()!==client.company_name){
+    error.textContent='Type the company name exactly as shown.';
+    return;
+  }
+  submit.disabled=true;
+  error.textContent='';
+  try{
+    await authFetch('/clients/'+encodeURIComponent(id),{method:'DELETE'});
+    closeModal('modal-connect-int');
+    await loadClientsAdminList();
+    if(currentSection==='clients-admin')renderSection();
+    toast('Client deleted','var(--green)');
+  }catch(e){
+    error.textContent=e.message||'Could not delete client.';
+  }finally{
+    submit.disabled=false;
+  }
+}
+
 function openEditClientModal(id){
   const c=(_clientsAdminList||[]).find(x=>x.id===id); if(!c)return;
   document.getElementById('ci-title').textContent='Edit '+c.company_name;
