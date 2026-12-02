@@ -1763,23 +1763,14 @@ async function addTeamMember(){
   if(btn){btn.disabled=true;btn.textContent='Creating account…';}
   try{
     const data=await authFetch('/team/invite',{method:'POST',body:JSON.stringify({target:'client_team',email,full_name:name,job_title:role,client_id:activeClientId()})});
-    closeModal('modal-add-member');
-    ['am-name','am-email','am-role'].forEach(id=>document.getElementById(id).value='');
-    STATE.team.push({id:++_teamId,name,email,role,type:'human',color:colors[STATE.team.length%colors.length]});
+    if(!data.resent)STATE.team.push({id:++_teamId,name,email,role,type:'human',color:colors[STATE.team.length%colors.length]});
     saveState();renderSection();
+    if(data.email_sent){
+      closeModal('modal-add-member');
+      ['am-name','am-email','am-role'].forEach(id=>document.getElementById(id).value='');
+    }
     logActivity('Invited team member',`${name} (${email})`);
-    document.getElementById('ci-title').textContent='Team Member Added';
-    document.getElementById('ci-body').innerHTML=`
-      <p style="font-size:.85rem;line-height:1.65;margin-bottom:1rem">Account created for <strong>${escapeHtml(email)}</strong>. Share this temporary password with them securely, they should change it on first login.</p>
-      <div class="form-group"><label>Temporary password</label>
-        <div style="display:flex;gap:.5rem">
-          <input class="rb-input" id="am-temp-pwd" readonly value="${escapeHtml(data.temp_password)}" style="font-family:monospace"/>
-          <button class="btn btn-ghost btn-sm" onclick="navigator.clipboard?.writeText('${escapeHtml(data.temp_password)}').then(()=>toast('Password copied','var(--green)')).catch(()=>toast('Could not copy, select and copy manually','var(--danger)'))">Copy</button>
-        </div>
-      </div>
-      <button class="btn btn-acc" style="width:100%" onclick="closeModal('modal-connect-int')">Done</button>
-    `;
-    openModal('modal-connect-int');
+    toast(data.email_sent?'Invite sent':'Member saved. Submit again to resend the invite.',data.email_sent?'var(--green)':'var(--danger)');
   }catch(e){
     toast('Could not create account: '+e.message,'var(--danger)');
   }
@@ -3377,7 +3368,6 @@ function openAddClientModal(){
         <input class="rb-input" id="new-client-contact" name="full_name" required maxlength="200"></div>
       <div class="form-group"><label for="new-client-email">Contact email</label>
         <input class="rb-input" id="new-client-email" name="email" type="email" required maxlength="254"></div>
-      <p style="margin-bottom:1rem;color:var(--text-2)">Creates a customer workspace and a client admin login. Share the temporary password with the contact directly.</p>
       <p role="alert" class="form-group"></p>
       <button type="submit" class="btn btn-acc">Create client</button>
     </form>`;
@@ -3397,14 +3387,11 @@ async function saveNewClient(event){
       method:'POST',
       body:JSON.stringify({...Object.fromEntries(new FormData(form)),target:'new_client'})
     });
-    const title=document.getElementById('ci-title');
-    title.textContent='Client created';
-    const body=document.getElementById('ci-body');
-    body.innerHTML='<p>Share this temporary password securely with the client admin. Copy it before closing this dialog.</p><p style="margin-top:1rem"><code></code></p>';
-    body.querySelector('code').textContent=data.temp_password;
+    if(data.email_sent&&form.isConnected)closeModal('modal-connect-int');
+    if(!data.email_sent)error.textContent='Client saved. Submit again to resend the invite.';
     await loadClientsAdminList();
     if(currentSection==='clients-admin')renderSection();
-    toast('Client created','var(--green)');
+    if(data.email_sent)toast('Invite sent','var(--green)');
   }catch(e){
     error.textContent=e.message||'Could not create client.';
   }finally{
@@ -3418,8 +3405,7 @@ function openDeleteClientModal(id){
   document.getElementById('ci-title').textContent='Delete '+client.company_name;
   document.getElementById('ci-body').innerHTML=`
     <form onsubmit="deleteClient(event, '${id}')">
-      <p class="form-group">This permanently deletes the workspace and its client admin login. Type the company name to confirm.</p>
-      <div class="form-group"><label for="delete-client-name">Company name</label>
+      <div class="form-group"><label for="delete-client-name">Type the company name to permanently delete the workspace and login</label>
         <input class="rb-input" id="delete-client-name" required></div>
       <p class="form-group" role="alert"></p>
       <button type="submit" class="btn btn-acc">Delete client</button>
@@ -4536,8 +4522,7 @@ async function openInviteStaffModal(){
     <div class="form-group"><label>Full name</label><input class="rb-input" id="is-name" autocomplete="off" placeholder="e.g. Thandiwe Nkosi"/></div>
     <div class="form-group">
       <label>Email</label>
-      <input class="rb-input" id="is-email" type="email" autocomplete="off" placeholder="name@supanta.com"/>
-      <div id="is-email-err" style="display:none;color:var(--danger);font-size:.74rem;margin-top:.35rem">Must be a @supanta.com address.</div>
+      <input class="rb-input" id="is-email" type="email" autocomplete="off" placeholder="name@example.com"/>
     </div>
     <div class="form-group"><label>Job title <span style="color:var(--text-3);font-weight:400">(optional)</span></label><input class="rb-input" id="is-title" autocomplete="off" placeholder="e.g. Support Agent, Client Success Manager"/></div>
     <div class="form-group">
@@ -4556,11 +4541,8 @@ async function submitInviteStaff(){
   const email=document.getElementById('is-email').value.trim();
   const job_title=document.getElementById('is-title').value.trim();
   const assigned_clients=[...document.querySelectorAll('.is-client-cb:checked')].map(cb=>cb.value);
-  const emailErr=document.getElementById('is-email-err');
-  emailErr.style.display='none';
   if(!full_name){toast('Full name is required','var(--danger)');return;}
   if(!email){toast('Email is required','var(--danger)');return;}
-  if(!/^[^\s@]+@supanta\.com$/i.test(email)){emailErr.style.display='block';return;}
   btn.disabled=true;btn.textContent='Sending invite…';
   try{
     const data=await authFetch('/team/invite',{method:'POST',body:JSON.stringify({target:'staff',email,full_name,job_title:job_title||undefined,assigned_clients})});
@@ -4569,17 +4551,8 @@ async function submitInviteStaff(){
     const bodyEl=document.getElementById('team-access-body');
     if(bodyEl)bodyEl.innerHTML=teamAccessBodyHtml();
     logActivity('Invited Supanta staff',`${full_name} (${email})`);
-    document.getElementById('ci-title').textContent='Staff Account Created';
-    document.getElementById('ci-body').innerHTML=`
-      <p style="font-size:.85rem;line-height:1.65;margin-bottom:1rem">Account created for <strong>${escapeHtml(email)}</strong>. Share this temporary password with them securely, they should change it on first login.</p>
-      <div class="form-group"><label>Temporary password</label>
-        <div style="display:flex;gap:.5rem">
-          <input class="rb-input" id="is-temp-pwd" readonly value="${escapeHtml(data.temp_password)}" style="font-family:monospace"/>
-          <button class="btn btn-ghost btn-sm" onclick="navigator.clipboard?.writeText('${escapeHtml(data.temp_password)}').then(()=>toast('Password copied','var(--green)')).catch(()=>toast('Could not copy, select and copy manually','var(--danger)'))">Copy</button>
-        </div>
-      </div>
-      <button class="btn btn-acc" style="width:100%" onclick="closeModal('modal-connect-int')">Done</button>
-    `;
+    if(data.email_sent)closeModal('modal-connect-int');
+    toast(data.email_sent?'Invite sent':'Staff saved. Submit again to resend the invite.',data.email_sent?'var(--green)':'var(--danger)');
   }catch(e){
     toast('Could not send invite: '+(e.message||e),'var(--danger)');
   }finally{
