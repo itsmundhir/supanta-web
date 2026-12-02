@@ -349,7 +349,11 @@ input:checked + .slider::before{transform:translateX(18px)}
 .aria-msg{max-width:85%;padding:.55rem .85rem;border-radius:10px;font-size:.82rem;line-height:1.55;overflow-wrap:anywhere;word-break:break-word}
 .aria-msg-bot{background:var(--bg-3);color:var(--text-2);align-self:flex-start;border-bottom-left-radius:3px}
 .aria-msg-user{background:rgba(0,194,255,.12);color:var(--text);align-self:flex-end;border-bottom-right-radius:3px;border:1px solid rgba(0,194,255,.2)}
-.aria-chat-input-row{flex-shrink:0;display:flex;align-items:flex-end;gap:.5rem;padding:.85rem;border-top:1px solid var(--border);background:var(--bg-3);position:relative}
+.aria-chat-input-row{flex-shrink:0;display:flex;flex-direction:column;gap:.5rem;padding:.85rem;border-top:1px solid var(--border);background:var(--bg-3);position:relative}
+.aria-composer-actions,.aria-quick-actions{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.aria-composer-actions{justify-content:space-between}
+.aria-quick-actions{padding:.6rem .85rem 0}
+.aria-history-item{display:flex;width:100%;flex-direction:column;align-items:flex-start;margin-bottom:.5rem;white-space:normal;text-align:left}
 .aria-chat-input{flex:1;background:var(--bg-4);border:1px solid var(--border-light);border-radius:8px;padding:.5rem .75rem;color:var(--text);font-size:.82rem;font-family:var(--fb);outline:none;transition:border-color .2s;resize:none;max-height:140px;overflow-y:auto;line-height:1.4}
 .aria-chat-input:focus{border-color:var(--accent)}
 .aria-chat-input::placeholder{color:var(--text-3)}
@@ -472,6 +476,70 @@ input:checked + .slider::before{transform:translateX(18px)}
   }
   .modal-overlay.open > .modal-box { animation: none; }
 }
+/* ARIA panel controls */
+.aria-widget button {
+  font-family: var(--fb);
+}
+.aria-widget button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.aria-widget button:disabled {
+  cursor: default;
+  opacity: .5;
+}
+.aria-panel-tabs {
+  display: flex;
+  gap: 1.25rem;
+  margin: 0 .9rem;
+  border-bottom: 1px solid var(--border);
+}
+.aria-panel-tabs .tab-btn {
+  position: relative;
+  min-height: 42px;
+  padding: .55rem .15rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-2);
+  text-align: left;
+}
+.aria-panel-tabs .tab-btn:is(:hover, .active) {
+  background: transparent;
+  color: var(--text);
+}
+.aria-panel-tabs .tab-btn.active { border-bottom-color: var(--accent); }
+.aria-widget .btn-ghost {
+  min-height: 36px;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-2);
+}
+.aria-widget .btn-ghost:hover {
+  border-color: var(--border-light);
+  background: var(--bg-3);
+  color: var(--text);
+}
+.aria-widget .aria-send-btn,
+.aria-widget .btn-acc {
+  min-height: 38px;
+  padding: .45rem .85rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-weight: 650;
+}
+.aria-widget .aria-chat-close {
+  min-width: 36px;
+  min-height: 36px;
+  margin-left: .25rem;
+}
+.aria-widget .aria-history-item { padding: .6rem .75rem; }
+.aria-widget .aria-history-item time {
+  color: var(--text-2);
+  font-size: .72rem;
+}
+.aria-widget .aria-msg button + button { margin-left: .4rem; }
 </style>
 </head>
 <body>
@@ -700,33 +768,36 @@ input:checked + .slider::before{transform:translateX(18px)}
 </div>
 
 <!-- ARIA PANEL (docked right-hand side) -->
-<div class="aria-widget" id="aria-widget">
+<div class="aria-widget" id="aria-widget" aria-label="ARIA" inert>
   <div class="aria-chat-hdr">
     <div class="aria-chat-hdr-left">
       <div class="aria-chat-av"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></div>
       <div><div class="aria-chat-name">ARIA</div><div class="aria-chat-status" id="aria-scope-status"><span class="live-dot"></span>Online</div></div>
     </div>
     <div style="display:flex;align-items:center;gap:2px">
-      <button class="aria-chat-close" onclick="clearAriaConversation()" title="Clear conversation">🗑</button>
-      <button class="aria-chat-close" onclick="toggleAriaChat()" title="Close panel">✕</button>
+      <button class="btn btn-ghost btn-sm" onclick="clearAriaConversation()">New chat</button>
+      <button class="aria-chat-close" onclick="toggleAriaChat()" aria-label="Close ARIA">✕</button>
     </div>
   </div>
-  <div style="display:flex;gap:.4rem;padding:.6rem .85rem 0">
-    <button class="tab-btn active" id="aria-tab-chat" onclick="setAriaTab('chat')" style="flex:1">Chat</button>
-    <button class="tab-btn" id="aria-tab-history" onclick="setAriaTab('history')" style="flex:1">History</button>
+  <div class="aria-panel-tabs">
+    <button class="tab-btn active" id="aria-tab-chat" onclick="setAriaTab('chat')">Chat</button>
+    <button class="tab-btn" id="aria-tab-history" onclick="setAriaTab('history')">History</button>
   </div>
-  <div class="aria-chat-msgs" id="aria-msgs">
-    <div class="aria-msg aria-msg-bot">Hi, I'm ARIA. Ask me anything about your tickets, chats or account, or ask me to do things, like "create a ticket for BrandCo about a broken checkout" or "add this doc to the knowledge base".</div>
+  <div class="aria-quick-actions" id="aria-quick-actions" style="display:none">
+    <button class="btn btn-ghost btn-sm" onclick="sendAriaMsg('Summarise open tickets')">Summarise open tickets</button>
+    <button class="btn btn-ghost btn-sm" onclick="draftAriaPrompt('Create a ticket for ')">Draft a ticket</button>
+    <button class="btn btn-ghost btn-sm" onclick="draftAriaPrompt('Search the knowledge base for ')">Search knowledge base</button>
   </div>
+  <div class="aria-chat-msgs" id="aria-msgs" role="log" aria-label="ARIA messages" aria-live="polite"></div>
   <div id="aria-history-pane" style="display:none;flex:1;min-height:0;overflow-y:auto;padding:.75rem"></div>
   <div class="reply-img-preview" id="aria-attach-preview" style="display:none"></div>
   <div class="aria-chat-input-row">
-    <button class="reply-icon-btn" style="width:36px;height:36px;flex-shrink:0" onclick="document.getElementById('aria-file-input').click()" id="aria-attach-btn" title="Attach a document or image">📎</button>
-    <button class="reply-icon-btn emoji-trigger" style="width:36px;height:36px;flex-shrink:0" onclick="toggleEmojiPop('aria-input',this)" id="aria-emoji-btn" title="Emoji">😊</button>
-    <input type="file" id="aria-file-input" style="display:none" onchange="handleAriaAttachment(this)"/>
-    <textarea class="aria-chat-input" id="aria-input" rows="1" autocomplete="off" placeholder="Ask ARIA or tell it what to do…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAriaMsg();}" oninput="autoGrowAriaInput(this)"></textarea>
-    <button class="aria-send-btn" id="aria-send-btn" onclick="sendAriaMsg()">Send</button>
-    <div class="emoji-pop" id="emoji-pop-aria-input"></div>
+    <input type="file" id="aria-file-input" accept=".txt,.md,text/plain,text/markdown" style="display:none" onchange="handleAriaAttachment(this)"/>
+    <textarea class="aria-chat-input" id="aria-input" rows="2" aria-label="Message ARIA" placeholder="Message ARIA" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();sendAriaMsg();}" oninput="saveAriaDraft(this)"></textarea>
+    <div class="aria-composer-actions">
+      <button class="btn btn-ghost btn-sm" onclick="document.getElementById('aria-file-input').click()" id="aria-attach-btn">Attach file</button>
+      <button class="aria-send-btn" id="aria-send-btn" onclick="sendAriaMsg()">Send</button>
+    </div>
   </div>
 </div>
 
@@ -977,6 +1048,8 @@ async function switchViewingCompany(clientId){
   toast('Switching to '+(co?co.name:'company')+'…','var(--accent)');
   closeAllModals();
   resetStateForCompanySwitch();
+  clearAriaAttachment();
+  initAriaScope();
   await loadRemoteData();
   subscribeRealtime();
   renderShell();
@@ -4848,17 +4921,17 @@ function initAriaScope(){
   const availBadge=document.getElementById('aria-avail-badge');
   if(availBadge)availBadge.style.display=activeClientId()?'block':'none';
   if(activeClientId()){
-    const co=currentUser.companyName||STATE.profile.companyName||'your business';
-    statusEl.innerHTML=`<span class="live-dot"></span>${co}`;
-    msgs.innerHTML=`<div class="aria-msg aria-msg-bot">Hi, I'm ARIA, your assistant for <strong>${co}</strong>. Ask me anything, or ask me to do something, like "create a ticket for a broken checkout" or "add this doc to the knowledge base". How can I help today?</div>`;
+    statusEl.textContent=ariaWorkspaceName();
+    msgs.replaceChildren();
     loadAriaHistory();
     _ariaHistory.forEach(m=>{ msgs.innerHTML+=`<div class="aria-msg aria-msg-${m.who}">${m.html}</div>`; });
     msgs.scrollTop=msgs.scrollHeight;
-    inp.disabled=false;btn.disabled=false;attachBtn.disabled=false;inp.placeholder='Ask ARIA or tell it what to do…';
-    maybeSuggestMfa();
+    inp.value=_ariaDrafts.get(activeClientId())||'';
+    autoGrowAriaInput(inp);
+    inp.disabled=false;btn.disabled=_ariaSending;attachBtn.disabled=false;inp.placeholder='Message ARIA';
   }else{
     statusEl.innerHTML=`<span class="live-dot" style="background:var(--warning)"></span>Not linked to a business`;
-    msgs.innerHTML=`<div class="aria-msg aria-msg-bot">Your account isn't linked to a business yet, so I can't answer company-specific questions here, this keeps me from ever mixing up data between businesses. Please contact support to get your workspace connected.</div>`;
+    msgs.replaceChildren();
     inp.disabled=true;btn.disabled=true;attachBtn.disabled=true;inp.placeholder='ARIA unavailable, no business linked';
   }
 }
@@ -4880,26 +4953,41 @@ async function maybeSuggestMfa(){
 function toggleAriaChat(){
   const b=document.getElementById('aria-widget');
   b.classList.toggle('open');
+  b.inert=!b.classList.contains('open');
   document.querySelector('.main').classList.toggle('aria-open',b.classList.contains('open'));
   if(b.classList.contains('open')&&!document.getElementById('aria-input').disabled)document.getElementById('aria-input').focus();
+  if(b.inert)document.getElementById('aria-toggle-btn').focus();
 }
 let _ariaPendingFile=null;
 function handleAriaAttachment(input){
   const file=input.files[0]; if(!file)return;
+  if(!/\.(txt|md)$/i.test(file.name)||file.size>100000){
+    clearAriaAttachment();
+    toast('Choose a text or Markdown file under 100 KB','var(--danger)');
+    return;
+  }
   _ariaPendingFile=file;
   const prev=document.getElementById('aria-attach-preview');
   prev.style.display='flex';
-  prev.innerHTML=`<span>📎 ${file.name}</span><span class="saved-del" style="margin-left:auto" onclick="clearAriaAttachment()">✕ Remove</span>`;
+  prev.innerHTML=`<span>${escapeHtml(file.name)}</span><button type="button" class="btn btn-ghost btn-sm" onclick="clearAriaAttachment()">Remove</button>`;
 }
 function clearAriaAttachment(){
   _ariaPendingFile=null;
   const fi=document.getElementById('aria-file-input'); if(fi)fi.value='';
   const prev=document.getElementById('aria-attach-preview'); if(prev){prev.style.display='none';prev.innerHTML='';}
 }
-function addFileToKnowledgeBase(file){
+async function addFileToKnowledgeBase(file){
+  const clientId=activeClientId();
+  const content=(await file.text()).trim();
+  if(!content)throw new Error('The file is empty.');
+  const {error}=await _sb.from('knowledge_base').insert({
+    client_id:clientId,title:file.name,content,category:'aria_chat_upload',
+    approval_status:'approved',submitted_by_name:currentUser.name,is_active:true,
+  });
+  if(error)throw error;
+  if(activeClientId()!==clientId)return;
   const today=new Date().toISOString().slice(0,10);
   STATE.kbDocs.push({id:++_kbId,name:file.name,size:Math.round(file.size/1024)+' KB',added:today});
-  if(_sb){ try{ _sb.from('knowledge_base').insert({client_id:activeClientId(),title:file.name,content:'',category:'aria_chat_upload',approval_status:'approved',submitted_by_name:currentUser.name,is_active:true}); }catch(e){} }
   saveState();
   if(currentSection==='settings')renderSection();
   logActivity('Added to knowledge base',file.name,'ARIA');
@@ -4914,8 +5002,9 @@ async function tryAriaAction(text,file){
 
   if(file && /(knowledge base|\bkb\b)/.test(low) && /add|upload|save/.test(low)){
     if(!canSeeReports())return "Only business admins can add documents to the knowledge base, ask an admin on your team to add this one.";
-    addFileToKnowledgeBase(file);
-    return `Done: I've added <strong>${file.name}</strong> to ${currentUser.companyName||'your'} knowledge base. I can reference it in future answers.`;
+    if(!confirm('Add '+file.name+' to the knowledge base for '+ariaWorkspaceName()+'?'))return 'Cancelled.';
+    await addFileToKnowledgeBase(file);
+    return 'Added to the knowledge base.';
   }
 
   // Ticket/deliverable/group creation, ticket assignment, and ticket status
@@ -4933,6 +5022,7 @@ async function tryAriaAction(text,file){
     const id=idRaw.toUpperCase();
     const ch=STATE.chats.find(x=>x.id.toUpperCase()===id);
     if(!ch)return `I couldn't find a chat with ID ${id}.`;
+    if(!confirm('Mark '+id+' as '+status+' in '+ariaWorkspaceName()+'?'))return 'Cancelled.';
     ch.status=status; saveState(); if(currentSection==='chats')renderSection();
     logActivity(`Marked chat ${status}`,`${ch.customer} (${ch.id})`,'ARIA');
     return `Done: the conversation with ${ch.customer} is now marked ${status}.`;
@@ -4945,6 +5035,7 @@ async function tryAriaAction(text,file){
     const key=aliasMap[m[2].trim().replace(/\s+/g,'')];
     const i=key&&STATE.integrations.find(x=>x.key===key);
     if(i){
+      if(!confirm((wantConnect?'Connect ':'Disconnect ')+i.name+' for '+ariaWorkspaceName()+'?'))return 'Cancelled.';
       toggleIntegration(key,wantConnect,'ARIA');
       if(currentSection==='integrations')renderSection();
       return `Done: ${i.name} is now ${wantConnect?'connected':'disconnected'}.`;
@@ -4976,8 +5067,25 @@ let _ariaHistory=[];
 let _ariaSessions=[];
 let _ariaTab='chat';
 let _ariaViewingSessionId=null;
-function ariaHistoryKey(){ return 'supanta_aria_history_'+(currentUser?currentUser.id:''); }
-function ariaSessionsKey(){ return 'supanta_aria_sessions_'+(currentUser?currentUser.id:''); }
+let _ariaSending=false;
+const _ariaDrafts=new Map();
+function ariaWorkspaceName(){
+  return _staffCompanies.find(company=>company.id===activeClientId())?.name
+    || currentUser.companyName || 'Workspace';
+}
+function saveAriaDraft(input){
+  _ariaDrafts.set(activeClientId(),input.value);
+  autoGrowAriaInput(input);
+}
+function draftAriaPrompt(prompt){
+  const input=document.getElementById('aria-input');
+  if(input.value.trim())return input.focus();
+  input.value=prompt;
+  saveAriaDraft(input);
+  input.focus();
+}
+function ariaHistoryKey(){ return 'supanta_aria_history_'+currentUser.id+'_'+activeClientId(); }
+function ariaSessionsKey(){ return 'supanta_aria_sessions_'+currentUser.id+'_'+activeClientId(); }
 function loadAriaHistory(){
   try{ const raw=localStorage.getItem(ariaHistoryKey()); _ariaHistory=raw?JSON.parse(raw):[]; }catch(e){ _ariaHistory=[]; }
 }
@@ -5005,8 +5113,8 @@ function archiveAriaSession(){
   try{ localStorage.removeItem(ariaHistoryKey()); }catch(e){}
 }
 function clearAriaConversation(){
+  if(_ariaSending)return;
   if(!_ariaHistory.length){ initAriaScope(); return; }
-  if(!confirm('Clear this conversation with ARIA? It will be saved to History.'))return;
   archiveAriaSession();
   initAriaScope();
 }
@@ -5020,6 +5128,9 @@ function setAriaTab(tab){
   const chatBtn=document.getElementById('aria-tab-chat'), histBtn=document.getElementById('aria-tab-history');
   chatBtn.classList.toggle('active',tab==='chat');
   histBtn.classList.toggle('active',tab==='history');
+  chatBtn.setAttribute('aria-pressed',String(tab==='chat'));
+  histBtn.setAttribute('aria-pressed',String(tab==='history'));
+  document.getElementById('aria-quick-actions').style.display=tab==='chat'&&activeClientId()?'flex':'none';
   const msgs=document.getElementById('aria-msgs'), hist=document.getElementById('aria-history-pane'), row=document.querySelector('.aria-chat-input-row');
   if(tab==='chat'){
     msgs.style.display='flex'; hist.style.display='none'; if(row)row.style.display='flex';
@@ -5043,18 +5154,18 @@ function renderAriaHistoryPane(){
     return;
   }
   if(!_ariaSessions.length){
-    hist.innerHTML='<div class="empty-state">No past conversations yet. Each time you log in, your previous chat with ARIA is saved here.</div>';
+    hist.innerHTML='<div class="empty-state">No conversations</div>';
     return;
   }
   hist.innerHTML=_ariaSessions.map(s=>`
-    <div style="border:1px solid var(--border);border-radius:10px;padding:.75rem .9rem;margin-bottom:.6rem;cursor:pointer" onclick="_ariaViewingSessionId='${s.id}';renderAriaHistoryPane()">
-      <div style="font-size:.78rem;font-weight:600;margin-bottom:.25rem">${new Date(s.endedAt).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</div>
-      <div style="font-size:.76rem;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(ariaMsgPreview(s))}</div>
-    </div>`).join('');
+    <button type="button" class="btn btn-ghost aria-history-item" onclick="_ariaViewingSessionId='${s.id}';renderAriaHistoryPane()">
+      <span>${escapeHtml(ariaMsgPreview(s))}</span>
+      <time datetime="${escapeHtml(s.endedAt)}">${new Date(s.endedAt).toLocaleString()}</time>
+    </button>`).join('');
 }
 function ariaAppend(who,html){
   const msgs=document.getElementById('aria-msgs');
-  msgs.innerHTML+=`<div class="aria-msg aria-msg-${who}">${html}</div>`;
+  msgs.insertAdjacentHTML('beforeend',`<div class="aria-msg aria-msg-${who}">${html}</div>`);
   msgs.scrollTop=msgs.scrollHeight;
   _ariaHistory.push({who,html});
   saveAriaHistory();
@@ -5068,45 +5179,131 @@ function ariaPlainHistory(){
     content:m.html.replace(/<[^>]+>/g,'').trim()
   })).filter(m=>m.content);
 }
-async function sendAriaMsg(){
-  if(!activeClientId()||!_sb)return;
-  const inp=document.getElementById('aria-input');
-  const msg=inp.value.trim();
-  const file=_ariaPendingFile;
-  if(!msg && !file)return;
-  const msgs=document.getElementById('aria-msgs');
-  const historyBeforeThisMsg=ariaPlainHistory();
-  ariaAppend('user',`${file?`📎 <strong>${file.name}</strong>${msg?'<br>':''}`:''}${msg}`);
-  inp.value='';inp.style.height='';clearAriaAttachment();
-
-  const actionReply=await tryAriaAction(msg,file);
-  if(actionReply!==null){
-    const typing=document.createElement('div');typing.className='aria-msg aria-msg-bot';typing.id='aria-typing';typing.innerHTML=typingDotsHtml();
-    msgs.appendChild(typing);msgs.scrollTop=msgs.scrollHeight;
-    await new Promise(r=>setTimeout(r,450));
-    document.getElementById('aria-typing')?.remove();
-    ariaAppend('bot',actionReply);
-    return;
+const ariaActionLabels={
+  create_ticket:'Create ticket', assign_ticket:'Assign ticket', mark_ticket_status:'Update ticket',
+  create_deliverable:'Create deliverable', add_knowledge_base_entry:'Add knowledge entry', create_group:'Create group',
+};
+function showAriaApproval(approval,clientId){
+  const panel=document.createElement('div');
+  panel.className='aria-msg aria-msg-bot';
+  const action=ariaActionLabels[approval.action]||'Confirm';
+  const fields=document.createElement('dl');
+  const values={...approval.fields,Workspace:ariaWorkspaceName()};
+  for(const [key,value] of Object.entries(values)){
+    if(value==null||value==='')continue;
+    const label=document.createElement('dt');
+    label.textContent=key.replaceAll('_',' ');
+    const field=document.createElement('dd');
+    field.textContent=String(value);
+    fields.append(label,field);
   }
-  const typing=document.createElement('div');typing.className='aria-msg aria-msg-bot';typing.id='aria-typing';typing.innerHTML=typingDotsHtml();
-  msgs.appendChild(typing);msgs.scrollTop=msgs.scrollHeight;
+  const confirmButton=document.createElement('button');
+  confirmButton.className='btn btn-acc btn-sm';
+  confirmButton.textContent=action;
+  const cancelButton=document.createElement('button');
+  cancelButton.className='btn btn-ghost btn-sm';
+  cancelButton.textContent='Cancel';
+  panel.append(fields,confirmButton,cancelButton);
+  const messages=document.getElementById('aria-msgs');
+  messages.append(panel);
+  messages.scrollTop=messages.scrollHeight;
+  cancelButton.onclick=()=>panel.remove();
+  confirmButton.onclick=async()=>{
+    if(activeClientId()!==clientId)return;
+    confirmButton.disabled=true;
+    cancelButton.disabled=true;
+    try{
+      const result=await authFetch('/assistant/confirm',{
+        method:'POST',body:JSON.stringify({client_id:clientId,token:approval.token}),
+      });
+      if(activeClientId()!==clientId||!panel.isConnected)return;
+      panel.remove();
+      ariaAppend('bot',result.ticket_id?'Created '+escapeHtml(result.ticket_id):'Done.');
+      if(result.ticket_id){
+        const open=document.createElement('button');
+        open.className='btn btn-ghost btn-sm';
+        open.textContent='Open '+result.ticket_id;
+        open.onclick=async()=>{
+          await loadRemoteData();
+          if(activeClientId()!==clientId)return;
+          showSection('tickets');
+          const ticket=STATE.tickets.find(item=>item.id===result.ticket_id);
+          if(ticket)openTicketDetail(ticket.id);
+        };
+        messages.append(open);
+      }
+    }catch(error){
+      if(!panel.isConnected)return;
+      panel.textContent=error.message||'Could not complete action.';
+    }
+  };
+}
 
-  if(file){
-    document.getElementById('aria-typing')?.remove();
-    ariaAppend('bot',`I can't analyze attached files yet, <strong>${file.name}</strong> included. Say the word if you'd like me to add it to your knowledge base instead.`);
-    return;
+async function sendAriaMsg(shortcut,retry){
+  const clientId=activeClientId();
+  if(!clientId||!_sb||_ariaSending)return;
+  const input=document.getElementById('aria-input');
+  const message=retry?.message||shortcut||input.value.trim();
+  const file=retry?.file||(!shortcut?_ariaPendingFile:null);
+  if(!message&&!file)return;
+  const messages=document.getElementById('aria-msgs');
+  const history=retry?.history||ariaPlainHistory();
+  if(!retry){
+    ariaAppend('user',(file?escapeHtml(file.name)+'<br>':'')+escapeHtml(message));
+    if(!shortcut){
+      input.value='';
+      saveAriaDraft(input);
+      clearAriaAttachment();
+    }
   }
 
+  const status=document.createElement('div');
+  status.className='aria-msg aria-msg-bot';
+  status.setAttribute('role','status');
+  status.textContent='Working…';
+  messages.append(status);
+  messages.scrollTop=messages.scrollHeight;
+  _ariaSending=true;
+  const send=document.getElementById('aria-send-btn');
+  send.disabled=true;
   try{
-    const data=await authFetch('/assistant/chat',{method:'POST',body:JSON.stringify({message:msg,history:historyBeforeThisMsg,client_id:activeClientId()})});
-    document.getElementById('aria-typing')?.remove();
-    ariaAppend('bot',data.reply||"Sorry, I couldn't come up with a response just now.");
-  }catch(e){
-    document.getElementById('aria-typing')?.remove();
-    const detail=(e&&e.message)?String(e.message):'';
-    ariaAppend('bot',`Sorry, something went wrong on my end${detail?': '+escapeHtml(detail):''}. Try again in a moment.`);
+    const localReply=await tryAriaAction(message,file);
+    if(activeClientId()!==clientId||!status.isConnected)return;
+    if(localReply!==null){
+      ariaAppend('bot',escapeHtml(localReply));
+      return;
+    }
+    if(file){
+      ariaAppend('bot','Ask ARIA to add the file to the knowledge base.');
+      return;
+    }
+    const data=await authFetch('/assistant/chat',{
+      method:'POST',signal:AbortSignal.timeout(30000),
+      body:JSON.stringify({message,history,client_id:clientId}),
+    });
+    if(activeClientId()!==clientId||!status.isConnected)return;
+    if(data.approval)showAriaApproval(data.approval,clientId);
+    else ariaAppend('bot',escapeHtml(data.reply||'No reply.').replaceAll('\n','<br>'));
+  }catch{
+    if(activeClientId()!==clientId||!status.isConnected)return;
+    status.textContent='Could not send. ';
+    const button=document.createElement('button');
+    button.className='btn btn-ghost btn-sm';
+    button.textContent='Retry';
+    button.onclick=()=>{
+      if(_ariaSending)return;
+      status.remove();
+      sendAriaMsg(null,{message,file,history});
+    };
+    status.append(button);
+    return;
+  }finally{
+    if(!status.querySelector('button'))status.remove();
+    _ariaSending=false;
+    send.disabled=!activeClientId();
   }
 }
+
 // ─── CHAT CONTEXT MENU (right-click a chat row) ──────────
 let _ctxChatId=null;
 function openChatCtxMenu(e,chatId){

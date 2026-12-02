@@ -1052,6 +1052,28 @@ async function executeAssistantTool(toolName, input, clientId, auth) {
   }
 }
 
+const assistantWriteTools = new Set([
+  'create_ticket', 'assign_ticket', 'mark_ticket_status',
+  'create_deliverable', 'add_knowledge_base_entry', 'create_group',
+]);
+const assistantApprovals = new Map();
+
+app.post('/assistant/confirm', requireAuth, loadClientAccessProfile, async (req, res) => {
+  const clientId = String(req.body.client_id || '');
+  const token = String(req.body.token || '');
+  const pending = assistantApprovals.get(token);
+  if (!pending || pending.expires <= Date.now() || pending.userId !== req.auth.sub
+      || pending.clientId !== clientId || !hasClientAccess(req.clientAccessProfile, clientId)) {
+    return res.status(403).json({ error: 'This action is unavailable or expired.' });
+  }
+  assistantApprovals.delete(token);
+  const result = await executeAssistantTool(pending.name, pending.input, clientId, {
+    ...req.auth, app_role: req.clientAccessProfile.role,
+  });
+  if (result.error) return res.status(400).json({ error: result.error });
+  res.json(result);
+});
+
 app.post('/assistant/chat', requireAuth, loadClientAccessProfile, async (req, res) => {
   const anthropicKey = process.env.ANTHROPIC_API_KEY;
   if (!anthropicKey) return res.status(500).json({ error: 'Assistant is not configured yet — missing ANTHROPIC_API_KEY.' });
@@ -1092,6 +1114,25 @@ app.post('/assistant/chat', requireAuth, loadClientAccessProfile, async (req, re
         const textBlock = content.find((b) => b.type === 'text');
         finalText = textBlock ? textBlock.text : '';
         break;
+      }
+      const write = toolUses.find(tu => assistantWriteTools.has(tu.name));
+      if (write) {
+        if (write.name === 'add_knowledge_base_entry'
+            && !['admin', 'super_admin'].includes(req.clientAccessProfile.role)) {
+          return res.status(403).json({ error: 'Only admins can add knowledge base entries.' });
+        }
+        const now = Date.now();
+        for (const [token, pending] of assistantApprovals) {
+          if (pending.expires <= now) assistantApprovals.delete(token);
+        }
+        if (assistantApprovals.size >= 500) {
+          return res.status(429).json({ error: 'Too many pending actions. Try again shortly.' });
+        }
+        const token = crypto.randomUUID();
+        assistantApprovals.set(token, {
+          userId: req.auth.sub, clientId, name: write.name, input: write.input, expires: now + 300000,
+        });
+        return res.json({ approval: { token, action: write.name, fields: write.input } });
       }
       messages.push({ role: 'assistant', content });
       const toolResults = [];
