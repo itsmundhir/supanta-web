@@ -923,7 +923,6 @@ label{font-size:.78rem;font-weight:500;color:var(--grey-2)}
   <div style="display:grid;grid-template-columns:1fr 1.5fr;gap:5rem;align-items:start">
     <div>
       <h2 class="st">Ready to get started?</h2>
-      <p style="font-size:.9rem;color:var(--grey);line-height:1.75;margin-bottom:1.75rem;font-weight:300">Fill in the form and we'll get back with a tailored plan within 24 hours.</p>
       <div style="display:flex;flex-direction:column;gap:.85rem;margin-bottom:2rem">
         <div style="display:flex;align-items:center;gap:.85rem;font-size:.875rem;color:var(--grey-2)"><div style="width:38px;height:38px;border-radius:9px;background:var(--dark-3);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></div><span id="contact-email">hello@supanta.com</span></div>
         <div style="display:flex;align-items:center;gap:.85rem;font-size:.875rem;color:var(--grey-2)"><div style="width:38px;height:38px;border-radius:9px;background:var(--dark-3);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div><span id="contact-location">South Africa &middot; Serving clients globally</span></div>
@@ -932,18 +931,18 @@ label{font-size:.78rem;font-weight:500;color:var(--grey-2)}
     </div>
     <div style="background:var(--dark-2);border:1px solid var(--border);border-radius:16px;padding:2.5rem">
       <div style="font-family:var(--fd);font-size:1.05rem;font-weight:700;margin-bottom:.3rem">Send us a message</div>
-      <div style="font-size:.8rem;color:var(--grey);margin-bottom:1.75rem;font-weight:300">We'll get back within 24 hours with a tailored plan.</div>
-      <div id="contact-form-fields">
-        <div class="form-row-2"><div class="form-group" style="margin-bottom:0"><label>First name</label><input class="rb-input" placeholder="Alex"/></div><div class="form-group" style="margin-bottom:0"><label>Last name</label><input class="rb-input" placeholder="Johnson"/></div></div>
-        <div class="form-group" style="margin-top:1rem"><label>Work email</label><input class="rb-input" type="email" placeholder="alex@yourcompany.com"/></div>
-        <div class="form-group"><label>Company</label><input class="rb-input" placeholder="Your company"/></div>
-        <div class="form-group"><label for="contact-service">What are you looking for?</label><select class="rb-select" id="contact-service"><option value="" disabled selected>Select a service</option><option>Customer Support Operations</option><option>AI-Powered Customer Resolution</option><option>Workflow Automation</option><option>Data and CRM Operations</option><option>Back Office Operations</option><option>Technical Support</option><option>Full Platform</option></select></div>
-        <div class="form-group"><label>Tell us about your needs</label><textarea class="rb-textarea" placeholder="Current team size, ticket volume, channels, biggest pain points..."></textarea></div>
-        <button class="btn-submit" onclick="submitContact()">Send Message</button>
-      </div>
+      <form id="contact-form-fields" onsubmit="submitContact(event)">
+        <div class="form-row-2"><div class="form-group" style="margin-bottom:0"><label for="contact-first_name">First name</label><input class="rb-input" id="contact-first_name" name="first_name" maxlength="200"/></div><div class="form-group" style="margin-bottom:0"><label for="contact-last_name">Last name</label><input class="rb-input" id="contact-last_name" name="last_name" maxlength="200"/></div></div>
+        <div class="form-group" style="margin-top:1rem"><label for="contact-email">Work email</label><input class="rb-input" id="contact-email" name="email" type="email" autocomplete="email" maxlength="254" required/></div>
+        <div class="form-group"><label for="contact-company">Company</label><input class="rb-input" id="contact-company" name="company" maxlength="200"/></div>
+        <div class="form-group"><label for="contact-service">What are you looking for?</label><select class="rb-select" id="contact-service" name="service"><option value="" disabled selected>Select a service</option><option>Customer Support Operations</option><option>AI-Powered Customer Resolution</option><option>Workflow Automation</option><option>Data and CRM Operations</option><option>Back Office Operations</option><option>Technical Support</option><option>Full Platform</option></select></div>
+        <div class="form-group"><label for="contact-notes">Tell us about your needs</label><textarea class="rb-textarea" id="contact-notes" name="notes" maxlength="2000"></textarea></div>
+        <p id="contact-error" role="alert" hidden></p><a href="/privacy" onclick="spaNav(event,'privacy')">Privacy statement</a>
+        <button class="btn-submit" type="submit">Send message</button>
+      </form>
       <div style="display:none;text-align:center;padding:2.5rem 1rem" id="contact-success">
         <div style="font-family:var(--fd);font-size:1.05rem;font-weight:700;margin-bottom:.5rem">Message received</div>
-        <div style="font-size:.875rem;color:var(--grey);line-height:1.65;font-weight:300">We'll be in touch within 24 hours.</div>
+        <div style="font-size:.875rem;color:var(--grey);line-height:1.65;font-weight:300"></div>
       </div>
     </div>
   </div>
@@ -1430,7 +1429,7 @@ const PAGE_META={
   home:{path:'/',title:'Supanta | Managed Customer Support',desc:'Supanta combines AI, human support and workflow automation to run customer operations for growing businesses.',noindex:false},
   about:{path:'/about',title:'About Supanta | AI-Powered Contact Centre',desc:"Supanta isn't a chatbot vendor and isn't a traditional BPO. We build the AI platform and run the contact centre, under one roof, accountable for one outcome.",noindex:false},
   services:{path:'/services',title:'Services | Supanta',desc:'Six service lines on one intelligent platform: customer support, AI-powered resolution, workflow automation, data and CRM operations, back office operations, and technical support.',noindex:false},
-  contact:{path:'/contact',title:'Contact Us | Supanta',desc:"Tell us about your team size, ticket volume, and channels. We'll have a tailored plan to you within 24 hours.",noindex:false},
+  contact:{path:'/contact',title:'Contact Us | Supanta',desc:"Tell Supanta about your customer support needs.",noindex:false},
   privacy:{path:'/privacy',title:'Privacy Statement | Supanta',desc:'How Supanta collects, uses, and protects personal information across our website and dashboard.',noindex:false},
   terms:{path:'/terms',title:'Terms of Use | Supanta',desc:'The terms that govern your use of the Supanta website and dashboard.',noindex:false},
   cookies:{path:'/cookies',title:'Cookie Information | Supanta',desc:'How Supanta uses cookies and similar technologies, and how to manage them.',noindex:false},
@@ -1559,27 +1558,38 @@ document.getElementById('login-pass').addEventListener('keydown',e=>{if(e.key===
 document.getElementById('login-2fa-code').addEventListener('keydown',e=>{if(e.key==='Enter')verifyLogin2fa();});
 
 // ─── CONTACT FORM → Supabase ──────────────────────────────
-async function submitContact(){
-  const fname=document.querySelector('#contact-form-fields input[placeholder="Alex"]')?.value||'';
-  const lname=document.querySelector('#contact-form-fields input[placeholder="Johnson"]')?.value||'';
-  const email=document.querySelector('#contact-form-fields input[type="email"]')?.value||'';
-  const company=document.querySelector('#contact-form-fields input[placeholder="Your company"]')?.value||'';
-  const service=document.querySelector('#contact-form-fields select')?.value||'';
-  const notes=document.querySelector('#contact-form-fields textarea')?.value||'';
-  if(email&&window._sb){
-    try{
-      await window._sb.from('clients').upsert({
-        company_name:company||email,contact_name:`${fname} ${lname}`.trim(),
-        email,plan:'Starter',status:'onboarding',notes:`Service: ${service}\n${notes}`,currency:'USD'
-      },{onConflict:'email',ignoreDuplicates:true});
-    }catch(e){console.warn('Contact save error:',e);}
+async function submitContact(event){
+  event.preventDefault();
+  const form=event.currentTarget;
+  const button=form.querySelector('button[type="submit"]');
+  const feedback=document.getElementById('contact-error');
+  if(button.disabled||!form.reportValidity())return;
+  button.disabled=true;
+  feedback.hidden=true;
+  const fields=new FormData(form);
+  const value=name=>String(fields.get(name)||'').trim();
+  const email=value('email');
+  try{
+    if(!window._sb)throw new Error('Contact service unavailable');
+    const {error}=await window._sb.from('clients').insert({
+      company_name:value('company')||email,
+      contact_name:[value('first_name'),value('last_name')].filter(Boolean).join(' '),
+      email,plan:'Starter',status:'onboarding',currency:'USD',
+      notes:[value('service'),value('notes')].filter(Boolean).join('\n'),
+    });
+    if(error)throw error;
+    form.hidden=true;
+    document.getElementById('contact-success').style.display='block';
+  }catch{
+    feedback.textContent='Could not send your message. Please try again or email hello@supanta.com.';
+    feedback.hidden=false;
+  }finally{
+    button.disabled=false;
   }
-  document.getElementById('contact-form-fields').style.display='none';
-  document.getElementById('contact-success').style.display='block';
 }
 
 // ─── FAQ ────────────────────────────────────────────────────
-let FAQ_DATA=[{q:'How quickly can you onboard a new client?',a:'Most clients are live within 48-72 hours of the discovery call. Larger or more complex deployments may take up to a week depending on integration and knowledge base setup.'},{q:'What is your AI agent and how is it different from a chatbot?',a:"Unlike a chatbot that follows a fixed decision tree, our AI agent understands natural language, searches your knowledge base in real time, and passes full context to a human agent on escalation."},{q:'Which markets do you serve?',a:'We are a global company. We work with businesses anywhere in the world, in any English-language market.'},{q:'Do we need to change our existing tools?',a:'No. We integrate with your existing HubSpot, Zendesk, or any major CRM and helpdesk.'},{q:'How does pricing work?',a:'Pricing is tailored to your ticket volume, channel mix, and support needs. Book a call and we will put together a quote scoped to your team.'},{q:'Is our data secure?',a:'Yes. Supanta is POPIA-compliant and operates in line with UK GDPR requirements.'}];
+let FAQ_DATA=[{q:'How quickly can you onboard a new client?',a:'Most clients are live within 48-72 hours of the discovery call. Larger or more complex deployments may take up to a week depending on integration and knowledge base setup.'},{q:'What is your AI agent and how is it different from a chatbot?',a:"Unlike a chatbot that follows a fixed decision tree, our AI agent understands natural language, searches your knowledge base in real time, and passes full context to a human agent on escalation."},{q:'Which markets do you serve?',a:'We are a global company. We work with businesses anywhere in the world, in any English-language market.'},{q:'Do we need to change our existing tools?',a:'No. We integrate with your existing HubSpot, Zendesk, or any major CRM and helpdesk.'},{q:'How does pricing work?',a:'Pricing is tailored to your ticket volume, channel mix, and support needs. Book a call and we will put together a quote scoped to your team.'},{q:'Is our data secure?',a:'See our privacy statement for how Supanta handles personal information.'}];
 function applyFaqToPage(){const c=document.getElementById('faq-container');if(!c)return;c.innerHTML=FAQ_DATA.map(f=>`<div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q"><span class="faq-q-text">${f.q}</span><span class="faq-chevron">&#9660;</span></div><div class="faq-a">${f.a}</div></div>`).join('');}
 function toggleFaq(el){el.classList.toggle('open');}
 
