@@ -1531,6 +1531,7 @@ function showSection(key){
     key='invoice-manager';
   }
   if(window.innerWidth<=900)toggleSidebar(false);
+  const sectionChanged=currentSection!==key;
   currentSection=key;
   document.querySelectorAll('.nav-item[data-sec]').forEach(item=>{
     const active=item.dataset.sec===key;
@@ -1543,6 +1544,12 @@ function showSection(key){
   document.getElementById('page-sub').textContent=s;
   document.getElementById('notif-panel').classList.remove('open');
   renderSection();
+  if(sectionChanged)animateDashboardContent(document.getElementById('main-content'));
+}
+function animateDashboardContent(element){
+  if(!element||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  element.animate([{opacity:.78,transform:'translateY(4px)'},{opacity:1,transform:'translateY(0)'}],
+    {duration:160,easing:'ease-out'});
 }
 function renderSection(){
   const m=document.getElementById('main-content');
@@ -1567,9 +1574,13 @@ let _pulseRange='week';
 const PULSE_RANGES={day:1,week:7,month:30};
 function setPulseRange(range){
   if(!Object.hasOwn(PULSE_RANGES,range))return;
+  if(range===_pulseRange)return;
+  const scrollY=window.scrollY;
   _pulseRange=range;
   renderSection();
-  document.getElementById('pulse-range-'+range)?.focus();
+  window.scrollTo(0,scrollY);
+  document.getElementById('pulse-range-'+range)?.focus({preventScroll:true});
+  animateDashboardContent(document.querySelector('.pulse-dashboard > .card'));
 }
 function pulseWindow(){
   const end=new Date();
@@ -5018,8 +5029,8 @@ function toggleAriaChat(){
   b.classList.toggle('open');
   b.inert=!b.classList.contains('open');
   document.querySelector('.main').classList.toggle('aria-open',b.classList.contains('open'));
-  if(b.classList.contains('open')&&!document.getElementById('aria-input').disabled)document.getElementById('aria-input').focus();
-  if(b.inert)document.getElementById('aria-toggle-btn').focus();
+  if(b.classList.contains('open')&&!document.getElementById('aria-input').disabled)document.getElementById('aria-input').focus({preventScroll:true});
+  if(b.inert)document.getElementById('aria-toggle-btn').focus({preventScroll:true});
 }
 let _ariaPendingFile=null;
 function handleAriaAttachment(input){
