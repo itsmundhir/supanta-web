@@ -725,6 +725,69 @@ label{font-size:.78rem;font-weight:500;color:var(--grey-2)}
 @keyframes handoff-step{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 .home-workflow svg{vertical-align:middle;margin-inline-end:.3rem}
 .aria-chat-av{color:var(--accent)}
+/* Overlay motion follows the Transitions.dev dropdown and modal timing. */
+:root {
+  --overlay-open: 250ms;
+  --overlay-close: 150ms;
+  --overlay-ease: cubic-bezier(.22, 1, .36, 1);
+}
+@supports (transition-behavior: allow-discrete) {
+  .modal-overlay {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--overlay-close) var(--overlay-ease),
+      display var(--overlay-close) allow-discrete;
+  }
+  .modal-overlay.open {
+    opacity: 1;
+    pointer-events: auto;
+    transition-duration: var(--overlay-open);
+  }
+  .modal-overlay > .modal-box {
+    transform: scale(.96);
+    transition: transform var(--overlay-close) var(--overlay-ease);
+  }
+  .modal-overlay.open > .modal-box {
+    animation: none;
+    transform: scale(1);
+    transition-duration: var(--overlay-open);
+  }
+  @starting-style {
+    .modal-overlay.open { opacity: 0; }
+    .modal-overlay.open > .modal-box { transform: scale(.96); }
+  }
+  :is(.mobile-menu):not(.open) {
+    opacity: 0;
+    scale: .99;
+    pointer-events: none;
+  }
+  :is(.mobile-menu) {
+    transform-origin: top right;
+    opacity: 1;
+    scale: 1;
+    transition: opacity var(--overlay-close) var(--overlay-ease),
+      scale var(--overlay-close) var(--overlay-ease),
+      display var(--overlay-close) allow-discrete;
+  }
+  :is(.mobile-menu).open { transition-duration: var(--overlay-open); }
+  @starting-style {
+    :is(.mobile-menu).open { opacity: 0; scale: .97; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal-overlay,.modal-overlay > .modal-box,:is(.mobile-menu) {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.login-eye-open,.login-eye-closed{transform-origin:center;transition:opacity var(--overlay-open) var(--overlay-ease),scale var(--overlay-open) var(--overlay-ease)}
+.login-eye-closed,.password-visible .login-eye-open{opacity:0;scale:.92}
+.password-visible .login-eye-closed{opacity:1;scale:1}
+@media(prefers-reduced-motion:reduce){.login-eye-open,.login-eye-closed{transition:none}}
+#contact-back[hidden]{display:inline-grid!important;visibility:hidden;pointer-events:none}
+.contact-controls{display:grid;grid-template-columns:auto minmax(0,1fr) auto}
+#contact-next{grid-column:3}
+#contact-privacy{grid-column:2}
 </style>
 </head>
 <body>

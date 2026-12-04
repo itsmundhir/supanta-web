@@ -624,6 +624,75 @@ button.pulse-row{background:var(--bg-3);border:1px solid var(--border);border-ra
 .icon-btn:has(.supanta-icon-slot) #topbar-notif-dot{visibility:hidden}
 .aria-chat-av{color:var(--accent)}
 @media(prefers-reduced-motion:reduce){.supanta-icon-slot svg{transition:none}}
+/* Overlay motion follows the Transitions.dev dropdown and modal timing. */
+:root {
+  --overlay-open: 250ms;
+  --overlay-close: 150ms;
+  --overlay-ease: cubic-bezier(.22, 1, .36, 1);
+}
+@supports (transition-behavior: allow-discrete) {
+  .modal-overlay {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--overlay-close) var(--overlay-ease),
+      display var(--overlay-close) allow-discrete;
+  }
+  .modal-overlay.open {
+    opacity: 1;
+    pointer-events: auto;
+    transition-duration: var(--overlay-open);
+  }
+  .modal-overlay > .modal-box {
+    transform: scale(.96);
+    transition: transform var(--overlay-close) var(--overlay-ease);
+  }
+  .modal-overlay.open > .modal-box {
+    animation: none;
+    transform: scale(1);
+    transition-duration: var(--overlay-open);
+  }
+  @starting-style {
+    .modal-overlay.open { opacity: 0; }
+    .modal-overlay.open > .modal-box { transform: scale(.96); }
+  }
+  :is(.notif-panel,.ctx-menu,.kanban-col-menu,.emoji-pop,.saved-pop):not(.open) {
+    opacity: 0;
+    scale: .99;
+    pointer-events: none;
+  }
+  :is(.notif-panel,.ctx-menu,.kanban-col-menu,.emoji-pop,.saved-pop) {
+    transform-origin: top right;
+    opacity: 1;
+    scale: 1;
+    transition: opacity var(--overlay-close) var(--overlay-ease),
+      scale var(--overlay-close) var(--overlay-ease),
+      display var(--overlay-close) allow-discrete;
+  }
+  :is(.notif-panel,.ctx-menu,.kanban-col-menu,.emoji-pop,.saved-pop).open { transition-duration: var(--overlay-open); }
+  @starting-style {
+    :is(.notif-panel,.ctx-menu,.kanban-col-menu,.emoji-pop,.saved-pop).open { opacity: 0; scale: .97; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal-overlay,.modal-overlay > .modal-box,:is(.notif-panel,.ctx-menu,.kanban-col-menu,.emoji-pop,.saved-pop) {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media(prefers-reduced-motion:reduce){#switcher-chev{transition:none}}
+.switcher-btn,.switcher-item{width:100%;font:inherit;text-align:left;color:inherit}
+.switcher-item{border:0;background:transparent}
+.switcher-btn:focus-visible,.switcher-item:focus-visible,.row-actions summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pulse-range{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+.pulse-range::before{content:"";position:absolute;z-index:-1;inset:0 auto 0 0;width:33.333%;border:1px solid var(--accent);border-radius:6px;transition:transform 180ms var(--overlay-ease)}
+.pulse-range[data-range="week"]::before{transform:translateX(100%)}
+.pulse-range[data-range="month"]::before{transform:translateX(200%)}
+.pulse-range button[aria-pressed="true"]{border-color:transparent;background:transparent}
+.row-actions{position:relative}
+.row-actions summary{list-style:none;cursor:pointer;min-width:38px;text-align:center}
+.row-actions summary::-webkit-details-marker{display:none}
+.row-actions-menu{position:absolute;right:0;top:100%;z-index:5;display:grid;min-width:max-content;padding:.25rem;background:var(--bg-2);border:1px solid var(--border);border-radius:6px}
+@media(prefers-reduced-motion:reduce){.pulse-range::before{transition:none}}
 </style>
 </head>
 <body>
@@ -650,7 +719,7 @@ button.pulse-row{background:var(--bg-3);border:1px solid var(--border);border-ra
       <div class="lbl" style="min-width:0"><div class="sb-user-name" id="sb-user-name"></div><div class="sb-user-title" id="sb-user-title"></div></div>
     </div>
     <div class="sb-switcher" id="sb-switcher" style="display:none">
-      <div class="switcher-btn" onclick="toggleCompanySwitcher(event)">
+      <button type="button" class="switcher-btn" id="workspace-trigger" aria-expanded="false" aria-controls="workspace-menu" onclick="toggleCompanySwitcher(event)">
         <div class="avatar" id="switcher-avatar" style="width:24px;height:24px;font-size:.66rem"></div>
         <div class="lbl" style="min-width:0;flex:1">
           <div class="sb-switcher-eyebrow">Viewing</div>
@@ -658,8 +727,8 @@ button.pulse-row{background:var(--bg-3);border:1px solid var(--border);border-ra
         </div>
         <span class="nav-badge lbl" id="switcher-badge" style="display:none;margin-left:0"></span>
         <svg class="lbl" id="switcher-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
-      </div>
-      <div class="switcher-menu" onclick="event.stopPropagation()">
+      </button>
+      <div class="switcher-menu" id="workspace-menu" inert onclick="event.stopPropagation()">
         <div class="switcher-search"><input type="search" autocomplete="off" name="company-switcher-q" placeholder="Search companies…" oninput="renderCompanySwitcherList(this.value)"/></div>
         <div class="switcher-list" id="switcher-list"></div>
       </div>
@@ -1146,19 +1215,36 @@ function renderCompanySwitcherList(filter){
   listEl.innerHTML=items.map(c=>{
     const isCurrent=c.id===viewingId;
     const count=_staffNotifCounts[c.id]||0;
-    return `<div class="switcher-item ${isCurrent?'current':''}" onclick="switchViewingCompany('${c.id}')">
+    return `<button type="button" class="switcher-item ${isCurrent?'current':''}" onclick="switchViewingCompany('${c.id}')">
       <div class="avatar" style="background-color:${switcherColor(c.id)}">${initialsOf(c.name)}</div>
-      <span class="co-name">${c.name}</span>
+      <span class="co-name">${escapeHtml(c.name)}</span>
       ${count>0?`<span class="nav-badge" style="margin-left:0">${count}</span>`:''}
       ${isCurrent?`<span class="current-tag">current</span>`:''}
-    </div>`;
+    </button>`;
   }).join('')||`<div style="padding:.75rem;font-size:.78rem;color:var(--text-3)">No companies found</div>`;
 }
-function toggleCompanySwitcher(e){
-  if(e)e.stopPropagation();
-  document.getElementById('sb-switcher').classList.toggle('open');
+function setCompanySwitcher(open,restoreFocus=false){
+  const wrapper=document.getElementById('sb-switcher');
+  const trigger=document.getElementById('workspace-trigger');
+  const menu=document.getElementById('workspace-menu');
+  wrapper.classList.toggle('open',open);
+  trigger.setAttribute('aria-expanded',String(open));
+  menu.inert=!open;
+  if(open)menu.querySelector('input').focus({preventScroll:true});
+  else if(restoreFocus)trigger.focus({preventScroll:true});
 }
-document.addEventListener('click',()=>{ const w=document.getElementById('sb-switcher'); if(w)w.classList.remove('open'); });
+function toggleCompanySwitcher(event){
+  event.stopPropagation();
+  setCompanySwitcher(!document.getElementById('sb-switcher').classList.contains('open'),true);
+}
+document.getElementById('sb-switcher').addEventListener('keydown',event=>{
+  if(event.key!=='Escape'||!document.getElementById('sb-switcher').classList.contains('open'))return;
+  event.preventDefault();
+  setCompanySwitcher(false,true);
+});
+document.addEventListener('click',event=>{
+  if(!event.target.closest('#sb-switcher'))setCompanySwitcher(false);
+});
 function resetStateForCompanySwitch(){
   const d=defaultState();
   STATE.tickets=[]; STATE.ticketLists=d.ticketLists; STATE.ticketLabels=[]; STATE.ticketCustomFields=[];
@@ -1168,9 +1254,9 @@ function resetStateForCompanySwitch(){
   _selectedTickets.clear();
 }
 async function switchViewingCompany(clientId){
-  if(clientId===activeClientId()){ document.getElementById('sb-switcher').classList.remove('open'); return; }
+  if(clientId===activeClientId()){ setCompanySwitcher(false,true); return; }
   _viewingClientId=(clientId===currentUser.companyId)?null:clientId;
-  document.getElementById('sb-switcher').classList.remove('open');
+  setCompanySwitcher(false,true);
   const co=_staffCompanies.find(c=>c.id===clientId);
   toast('Switching to '+(co?co.name:'company')+'…','var(--accent)');
   closeAllModals();
@@ -1673,8 +1759,15 @@ function setPulseRange(range){
   if(!Object.hasOwn(PULSE_RANGES,range))return;
   if(range===_pulseRange)return;
   const scrollY=window.scrollY;
+  const previousRange=_pulseRange;
   _pulseRange=range;
   renderSection();
+  const group=document.querySelector('.pulse-range');
+  if(group&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    group.dataset.range=previousRange;
+    getComputedStyle(group,'::before').transform;
+    group.dataset.range=range;
+  }
   window.scrollTo(0,scrollY);
   document.getElementById('pulse-range-'+range)?.focus({preventScroll:true});
   animateDashboardContent(document.querySelector('.pulse-dashboard > .card'));
@@ -1743,7 +1836,7 @@ function renderPulse(){
     </div>
     <div class="pulse-range-row">
       <span class="pulse-period">${escapeHtml(window.label)}</span>
-      <div class="pulse-range" role="group" aria-label="Reporting period">
+      <div class="pulse-range" data-range="${_pulseRange}" role="group" aria-label="Reporting period">
         ${['day','week','month'].map(range=>`<button type="button" id="pulse-range-${range}" class="btn btn-ghost btn-sm" aria-pressed="${_pulseRange===range}" onclick="setPulseRange('${range}')">${range[0].toUpperCase()+range.slice(1)}</button>`).join('')}
       </div>
     </div>
@@ -3428,8 +3521,8 @@ function renderInvoiceManager(){
           <td>${i.due_date}</td>
           <td>${(i.currency==='USD'?'$':i.currency+' ')+Number(i.amount).toLocaleString(undefined,{minimumFractionDigits:2})}</td>
           <td><span class="badge ${invoiceBadgeClass(ds)}">${ds}</span></td>
-          <td style="display:flex;gap:.4rem">
-            ${i.status==='Due'?`<button class="btn btn-ghost btn-sm" onclick="markInvoicePaid('${i.id}')">Mark Paid</button><button class="btn btn-ghost btn-sm" onclick="voidInvoice('${i.id}')">Void</button>`:''}
+          <td>
+            ${i.status==='Due'?`<details class="row-actions"><summary class="btn btn-ghost btn-sm" aria-label="Invoice actions">⋯</summary><div class="row-actions-menu"><button class="btn btn-ghost btn-sm" onclick="markInvoicePaid('${i.id}')">Mark Paid</button><button class="btn btn-ghost btn-sm" onclick="voidInvoice('${i.id}')">Void</button></div></details>`:''}
           </td>
         </tr>`; }).join('')}
       </tbody>
@@ -5050,10 +5143,59 @@ async function moveQuickQuestion(id,dir){
 }
 
 // ─── MODALS / TOAST ──────────────────────────────────────
-function openModal(id){document.getElementById(id).classList.add('open');}
-function closeModal(id){document.getElementById(id).classList.remove('open');}
-function closeAllModals(){ document.querySelectorAll('.modal-overlay.open').forEach(m=>m.classList.remove('open')); }
-document.addEventListener('click',e=>{ if(e.target.classList.contains('modal-overlay'))e.target.classList.remove('open'); });
+const modalTriggers=new WeakMap();
+function modalControls(modal){
+  return [...modal.querySelectorAll('button:not([disabled]),a[href],input:not([type="hidden"]):not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex="0"]')]
+    .filter(control=>control.getClientRects().length);
+}
+function openModal(id){
+  const modal=document.getElementById(id);
+  if(modal.classList.contains('open'))return;
+  modalTriggers.set(modal,document.activeElement);
+  const box=modal.querySelector('.modal-box')||modal;
+  box.setAttribute('role','dialog');
+  box.setAttribute('aria-modal','true');
+  box.tabIndex=-1;
+  const title=box.querySelector('.modal-title');
+  if(title){
+    if(!title.id)title.id=id+'-title';
+    box.setAttribute('aria-labelledby',title.id);
+  }
+  modal.classList.add('open');
+  if(!modal.contains(document.activeElement))box.focus({preventScroll:true});
+}
+function closeModal(id){
+  const modal=document.getElementById(id);
+  if(!modal.classList.contains('open'))return;
+  modal.classList.remove('open');
+  const trigger=modalTriggers.get(modal);
+  modalTriggers.delete(modal);
+  if(trigger?.isConnected)trigger.focus({preventScroll:true});
+}
+function closeAllModals(){
+  document.querySelectorAll('.modal-overlay.open').forEach(modal=>closeModal(modal.id));
+}
+document.addEventListener('click',event=>{
+  if(event.target.classList.contains('modal-overlay'))closeModal(event.target.id);
+});
+document.addEventListener('keydown',event=>{
+  const modal=[...document.querySelectorAll('.modal-overlay.open')].at(-1);
+  if(!modal||event.defaultPrevented||event.isComposing)return;
+  if(event.key==='Escape'){
+    event.preventDefault();
+    closeModal(modal.id);
+    return;
+  }
+  if(event.key!=='Tab')return;
+  const controls=modalControls(modal);
+  const first=controls[0];
+  const last=controls.at(-1);
+  const active=document.activeElement;
+  if(!first||!controls.includes(active)||(event.shiftKey?active===first:active===last)){
+    event.preventDefault();
+    (event.shiftKey?last:first)?.focus();
+  }
+});
 // The ARIA panel docks along the right edge, so a bottom-right toast would
 // otherwise sit underneath it while the panel is open — shift the toast
 // left by the panel's width for as long as it's open.
