@@ -565,6 +565,11 @@ button.pulse-row{background:var(--bg-3);border:1px solid var(--border);border-ra
 .pulse-track>div{height:100%;background:var(--accent)}
 .pulse-report{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem}
 @container(max-width:650px){.pulse-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.pulse-dashboard .chart-card-row{grid-template-columns:1fr}}
+.pulse-track>div{transform-origin:left}
+@media(prefers-reduced-motion:no-preference){
+  .pulse-track>div{animation:pulse-bar-in 240ms ease-out both}
+}
+@keyframes pulse-bar-in{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 </style>
 </head>
 <body>
@@ -606,7 +611,7 @@ button.pulse-row{background:var(--bg-3);border:1px solid var(--border);border-ra
       </div>
     </div>
     <nav class="sb-nav">
-      <div class="nav-sec-lbl lbl">Workspace</div>
+      
       <div class="nav-item" id="nav-inbox" data-sec="inbox" onclick="showSection('inbox')"><span class="nav-ico">✉</span> <span class="lbl">Inbox</span></div>
       <div class="nav-item" id="nav-pulse" data-sec="pulse" onclick="showSection('pulse')"><span class="nav-ico">◔</span> <span class="lbl">Pulse</span></div>
       <div class="nav-item" id="nav-agent-perf" data-sec="agent-performance" onclick="showSection('agent-performance')"><span class="nav-ico">◑</span> <span class="lbl">Agent Performance</span></div>
@@ -619,7 +624,7 @@ button.pulse-row{background:var(--bg-3);border:1px solid var(--border);border-ra
       <div class="nav-item" id="nav-invoices" data-sec="invoices" onclick="showSection('invoices')"><span class="nav-ico">$</span> <span class="lbl">Invoices</span></div>
       <div class="nav-item" id="nav-clients-admin" data-sec="clients-admin" onclick="showSection('clients-admin')"><span class="nav-ico">▥</span> <span class="lbl">Clients</span></div>
       <div class="sb-bottom">
-        <div class="nav-sec-lbl lbl">General</div>
+        
         <div class="nav-item" data-sec="notifications" onclick="showSection('notifications')"><span class="nav-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span> <span class="lbl">Notifications</span> <span class="nav-badge lbl" id="notif-nav-badge" style="display:none"></span></div>
         <div class="nav-item" data-sec="settings" onclick="showSection('settings')"><span class="nav-ico">⚙</span> <span class="lbl">Settings</span></div>
       </div>
@@ -1527,7 +1532,12 @@ function showSection(key){
   }
   if(window.innerWidth<=900)toggleSidebar(false);
   currentSection=key;
-  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.sec===key));
+  document.querySelectorAll('.nav-item[data-sec]').forEach(item=>{
+    const active=item.dataset.sec===key;
+    item.classList.toggle('active',active);
+    if(active)item.setAttribute('aria-current','page');
+    else item.removeAttribute('aria-current');
+  });
   const [t,s]=SECTION_META[key];
   document.getElementById('page-title').textContent=t;
   document.getElementById('page-sub').textContent=s;
