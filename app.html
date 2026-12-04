@@ -565,6 +565,11 @@ button.pulse-row{background:var(--bg-3);border:1px solid var(--border);border-ra
 .pulse-track>div{height:100%;background:var(--accent)}
 .pulse-report{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem}
 @container(max-width:650px){.pulse-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.pulse-dashboard .chart-card-row{grid-template-columns:1fr}}
+.pulse-track>div{transform-origin:left}
+@media(prefers-reduced-motion:no-preference){
+  .pulse-track>div{animation:pulse-bar-in 240ms ease-out both}
+}
+@keyframes pulse-bar-in{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 </style>
 </head>
 <body>
