@@ -151,7 +151,11 @@ function requireAuth(req, res, next) {
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
   if (!token) return res.status(401).json({ error: 'Not authenticated' });
   try {
-    req.auth = jwt.verify(token, JWT_SECRET);
+    const session = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
+    if (session.role !== 'authenticated' || typeof session.sub !== 'string' || !session.sub) {
+      return res.status(401).json({ error: 'Invalid or expired session' });
+    }
+    req.auth = session;
     next();
   } catch (e) {
     return res.status(401).json({ error: 'Invalid or expired session' });

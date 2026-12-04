@@ -1127,11 +1127,12 @@ async function pollForUpdates(){
   }catch(e){}
   try{
     const {data:rows}=await _sb.from('notifications').select('*').eq('client_id',cid).gt('created_at',_lastNotifPollAt).order('created_at',{ascending:true});
+    if(activeClientId()!==cid)return;
     (rows||[]).forEach(r=>{
+      if(r.created_at>_lastNotifPollAt)_lastNotifPollAt=r.created_at;
       if(STATE.notifications.some(n=>n.dbId===r.id))return;
       STATE.notifications.unshift({id:++_notifId,dbId:r.id,text:r.text,time:new Date(r.created_at).toLocaleString(),read:r.read});
       notifyBrowser('Supanta',r.text);
-      if(r.created_at>_lastNotifPollAt)_lastNotifPollAt=r.created_at;
     });
     if(rows&&rows.length){ saveState(); renderShell(); if(currentSection==='notifications')renderSection(); }
   }catch(e){}
@@ -3427,15 +3428,17 @@ async function voidInvoice(id){
 
 // ─── CLIENTS (internal) ────────────────────────────────────
 let _clientsAdminList=null;
+let _clientsAdminRequest=null;
+let _clientsAdminError=false;
 function renderClientsAdmin(){
-  if(_clientsAdminList===null)loadClientsAdminList().then(()=>{ if(currentSection==='clients-admin')renderSection(); });
+  if(_clientsAdminList===null&&!_clientsAdminRequest&&!_clientsAdminError)refreshClientsAdmin();
   const list=_clientsAdminList||[];
   return `
   ${currentUser.isStaff?`<div style="display:flex;justify-content:flex-end;margin-bottom:1rem">
     <button type="button" class="btn btn-acc" onclick="openAddClientModal()">Add client</button>
   </div>`:''}
   <div class="card" style="padding:0">
-    ${list.length?`<table class="rb-table">
+    ${_clientsAdminError?`<div class="empty-state" role="alert">Could not load clients. <button type="button" class="btn btn-ghost btn-sm" onclick="retryClientsAdmin()">Retry</button></div>`:list.length?`<table class="rb-table">
       <thead><tr><th>Company</th><th>Account Type</th><th>Plan</th><th>Status</th><th>Health</th><th>Monthly Value</th><th></th></tr></thead>
       <tbody>
         ${list.map(c=>`<tr>
@@ -3455,12 +3458,31 @@ function renderClientsAdmin(){
     </table>`:_clientsAdminList===null?loadingHtml():'<div class="empty-state">No clients found.</div>'}
   </div>`;
 }
-async function loadClientsAdminList(){
-  if(!_sb){ _clientsAdminList=[]; return; }
+function refreshClientsAdmin(){
+  return loadClientsAdminList().then(()=>{
+    if(currentSection==='clients-admin')renderSection();
+  });
+}
+function retryClientsAdmin(){
+  refreshClientsAdmin();
+  renderSection();
+}
+function loadClientsAdminList(){
+  if(_clientsAdminRequest)return _clientsAdminRequest;
+  _clientsAdminError=false;
+  _clientsAdminRequest=fetchClientsAdminList().finally(()=>{_clientsAdminRequest=null;});
+  return _clientsAdminRequest;
+}
+async function fetchClientsAdminList(){
   try{
-    const {data}=await _sb.from('clients').select('id,company_name,account_type,plan,status,health,monthly_value,currency,billing_emails').order('company_name',{ascending:true});
+    const {data,error}=await _sb.from('clients')
+      .select('id,company_name,account_type,plan,status,health,monthly_value,currency,billing_emails')
+      .order('company_name',{ascending:true}).abortSignal(AbortSignal.timeout(12000));
+    if(error)throw error;
     _clientsAdminList=data||[];
-  }catch(e){ _clientsAdminList=[]; }
+  }catch{
+    _clientsAdminError=true;
+  }
 }
 function openAddClientModal(){
   document.getElementById('ci-title').textContent='Add client';
@@ -3574,7 +3596,7 @@ async function saveClientEdit(id){
     const {error}=await _sb.from('clients').update({account_type,plan,status,health,monthly_value:monthly_value?Number(monthly_value):null,billing_emails}).eq('id',id);
     if(error)throw error;
     closeModal('modal-connect-int');
-    _clientsAdminList=null; renderSection();
+    await refreshClientsAdmin();
     toast('Client updated','var(--green)');
   }catch(e){ toast('Could not save: '+(e.message||e),'var(--danger)'); }
 }
