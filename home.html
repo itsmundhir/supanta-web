@@ -788,6 +788,7 @@ label{font-size:.78rem;font-weight:500;color:var(--grey-2)}
 .contact-controls{display:grid;grid-template-columns:auto minmax(0,1fr) auto}
 #contact-next{grid-column:3}
 #contact-privacy{grid-column:2}
+#contact-next-icon,#contact-back{display:inline-grid;place-items:center}
 </style>
 </head>
 <body>
@@ -799,7 +800,7 @@ label{font-size:.78rem;font-weight:500;color:var(--grey-2)}
     <li><a id="nl-about" href="/about" onclick="spaNav(event,'about')">About</a></li>
     <li><a id="nl-services" href="/services" onclick="spaNav(event,'services')">Services</a></li>
     <li><a id="nl-contact" href="/contact" onclick="spaNav(event,'contact')">Contact</a></li>
-    <li><a href="/login" onclick="spaNav(event,'login')">Client sign-in</a></li>
+    <li><a href="/login" onclick="spaNav(event,'login')">Log in</a></li>
     <li><a href="/contact" onclick="spaNav(event,'contact')" class="nav-cta">Discuss your support needs</a></li>
   </ul>
   <button class="hamburger" id="hamburger" aria-label="Open menu"><span></span><span></span><span></span></button>
@@ -1112,9 +1113,11 @@ label{font-size:.78rem;font-weight:500;color:var(--grey-2)}
     </div>
     <p id="contact-error" role="alert" hidden></p>
     <div class="contact-controls">
-      <button class="btn-s" type="button" id="contact-back" onclick="showContactStep(contactStep-1)" aria-label="Previous question" hidden>←</button>
+      <button class="btn-s" type="button" id="contact-back" onclick="showContactStep(contactStep-1)" aria-label="Previous question" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 19-7-7 7-7" />
+  <path d="M19 12H5" /></svg></button>
       <a id="contact-privacy" href="/privacy" onclick="spaNav(event,'privacy')" hidden>Privacy statement</a>
-      <button class="btn-p" type="submit" id="contact-next" aria-label="Next question">→</button>
+      <button class="btn-p" type="submit" id="contact-next" aria-label="Next question"><span id="contact-next-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14" />
+  <path d="m12 5 7 7-7 7" /></svg></span><span id="contact-send-label" hidden>Send enquiry</span></button>
     </div>
   </form>
   <p id="contact-success" role="status" tabindex="-1" hidden>Enquiry received</p>
@@ -1316,7 +1319,7 @@ label{font-size:.78rem;font-weight:500;color:var(--grey-2)}
     <div style="display:flex;align-items:center;gap:10px;font-family:var(--fd);font-size:1.1rem;font-weight:700;margin-bottom:2rem;justify-content:center">
       <svg width="32" height="32" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0"><rect width="100" height="100" rx="22" fill="#0a1628"/><defs><linearGradient id="lg3" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#80d8ff"/><stop offset="100%" stop-color="#1e90ff"/></linearGradient></defs><path d="M50 22 A28 28 0 0 1 78 50" stroke="url(#lg3)" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M50 22 A28 28 0 0 0 22 50" stroke="url(#lg3)" stroke-width="10" fill="none" stroke-linecap="round"/><circle cx="50" cy="52" r="7" fill="url(#lg3)"/></svg> Supanta
     </div>
-    <h1 style="font-family:var(--fd);font-size:1.35rem;font-weight:700;text-align:center;margin-bottom:1.5rem">Client sign-in</h1>
+    <h1 style="font-family:var(--fd);font-size:1.35rem;font-weight:700;text-align:center;margin-bottom:1.5rem">Log in</h1>
     <div id="login-step-1">
       <div class="form-group"><label for="login-email">Email address</label><input class="rb-input" type="email" id="login-email" name="email" autocomplete="username" placeholder="Email address"/></div>
       <div class="form-group" id="login-pass-group">
@@ -1743,7 +1746,8 @@ function showContactStep(index){
   document.getElementById('contact-back').hidden=index===0;
   const last=index===steps.length-1;
   const next=document.getElementById('contact-next');
-  next.textContent=last?'Send enquiry':'→';
+  document.getElementById('contact-next-icon').hidden=last;
+  document.getElementById('contact-send-label').hidden=!last;
   next.setAttribute('aria-label',last?'Send enquiry':'Next question');
   document.getElementById('contact-privacy').hidden=!last;
   const endHeight=form.getBoundingClientRect().height;
