@@ -656,6 +656,11 @@ label{font-size:.78rem;font-weight:500;color:var(--grey-2)}
 .contact-controls{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
 #contact-next{margin-left:auto;min-width:44px;min-height:44px}
 #contact-back{min-width:44px;min-height:44px}
+.contact-controls button:focus-visible,.contact-controls a:focus-visible{
+  outline:2px solid var(--accent);
+  outline-offset:3px;
+}
+.contact-controls button:disabled{cursor:wait;opacity:.65}
 #contact-progress{width:100%;height:5px;accent-color:var(--accent)}
 .contact-direct{display:inline-block;margin-top:1.25rem}
 .contact-page [hidden]{display:none!important}
