@@ -1,4 +1,50 @@
 <!DOCTYPE html>
+<!-- Lucide artwork notices
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
@@ -87,7 +133,7 @@ input,textarea,select{font-family:var(--fb);color:inherit}
 .switcher-btn:hover{border-color:var(--accent)}
 .sb-switcher-eyebrow{font-size:.58rem;text-transform:uppercase;letter-spacing:.07em;color:var(--text-3);font-weight:700}
 .sb-switcher-name{font-size:.8rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:118px}
-#switcher-chev{flex-shrink:0;transition:transform var(--overlay-open) var(--overlay-ease);color:var(--text-3)}
+#switcher-chev{flex-shrink:0;transition:transform .15s;color:var(--text-3)}
 .sb-switcher.open #switcher-chev{transform:rotate(180deg)}
 .switcher-menu{position:absolute;left:.6rem;right:.6rem;top:calc(100% - .3rem);background:var(--bg-2);border:1px solid var(--border-light);border-radius:11px;box-shadow:var(--shadow);z-index:200;overflow:hidden;opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .16s,transform .16s}
 .sb-switcher.open .switcher-menu{opacity:1;transform:translateY(0);pointer-events:auto}
@@ -570,6 +616,14 @@ button.pulse-row{background:var(--bg-3);border:1px solid var(--border);border-ra
   .pulse-track>div{animation:pulse-bar-in 240ms ease-out both}
 }
 @keyframes pulse-bar-in{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.supanta-icon-slot{display:inline-grid;place-items:center;flex:none;width:18px;height:18px}
+.supanta-icon-slot svg{grid-area:1/1;transition:opacity 160ms ease,scale 160ms ease;pointer-events:none}
+.supanta-icon-alternate{opacity:0;scale:.92}
+[aria-expanded="true"]>.supanta-icon-slot .supanta-icon-default,.icon-btn:has(#topbar-notif-dot:not([style*="none"])) .supanta-icon-default{opacity:0;scale:.92}
+[aria-expanded="true"]>.supanta-icon-slot .supanta-icon-alternate,.icon-btn:has(#topbar-notif-dot:not([style*="none"])) .supanta-icon-alternate{opacity:1;scale:1}
+.icon-btn:has(.supanta-icon-slot) #topbar-notif-dot{visibility:hidden}
+.aria-chat-av{color:var(--accent)}
+@media(prefers-reduced-motion:reduce){.supanta-icon-slot svg{transition:none}}
 /* Overlay motion follows the Transitions.dev dropdown and modal timing. */
 :root {
   --overlay-open: 250ms;
@@ -626,6 +680,19 @@ button.pulse-row{background:var(--bg-3);border:1px solid var(--border);border-ra
   }
 }
 @media(prefers-reduced-motion:reduce){#switcher-chev{transition:none}}
+.switcher-btn,.switcher-item{width:100%;font:inherit;text-align:left;color:inherit}
+.switcher-item{border:0;background:transparent}
+.switcher-btn:focus-visible,.switcher-item:focus-visible,.row-actions summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pulse-range{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+.pulse-range::before{content:"";position:absolute;z-index:-1;inset:0 auto 0 0;width:33.333%;border:1px solid var(--accent);border-radius:6px;transition:transform 180ms var(--overlay-ease)}
+.pulse-range[data-range="week"]::before{transform:translateX(100%)}
+.pulse-range[data-range="month"]::before{transform:translateX(200%)}
+.pulse-range button[aria-pressed="true"]{border-color:transparent;background:transparent}
+.row-actions{position:relative}
+.row-actions summary{list-style:none;cursor:pointer;min-width:38px;text-align:center}
+.row-actions summary::-webkit-details-marker{display:none}
+.row-actions-menu{position:absolute;right:0;top:100%;z-index:5;display:grid;min-width:max-content;padding:.25rem;background:var(--bg-2);border:1px solid var(--border);border-radius:6px}
+@media(prefers-reduced-motion:reduce){.pulse-range::before{transition:none}}
 </style>
 </head>
 <body>
@@ -652,7 +719,7 @@ button.pulse-row{background:var(--bg-3);border:1px solid var(--border);border-ra
       <div class="lbl" style="min-width:0"><div class="sb-user-name" id="sb-user-name"></div><div class="sb-user-title" id="sb-user-title"></div></div>
     </div>
     <div class="sb-switcher" id="sb-switcher" style="display:none">
-      <div class="switcher-btn" onclick="toggleCompanySwitcher(event)">
+      <button type="button" class="switcher-btn" id="workspace-trigger" aria-expanded="false" aria-controls="workspace-menu" onclick="toggleCompanySwitcher(event)">
         <div class="avatar" id="switcher-avatar" style="width:24px;height:24px;font-size:.66rem"></div>
         <div class="lbl" style="min-width:0;flex:1">
           <div class="sb-switcher-eyebrow">Viewing</div>
@@ -660,29 +727,67 @@ button.pulse-row{background:var(--bg-3);border:1px solid var(--border);border-ra
         </div>
         <span class="nav-badge lbl" id="switcher-badge" style="display:none;margin-left:0"></span>
         <svg class="lbl" id="switcher-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
-      </div>
-      <div class="switcher-menu" onclick="event.stopPropagation()">
+      </button>
+      <div class="switcher-menu" id="workspace-menu" inert onclick="event.stopPropagation()">
         <div class="switcher-search"><input type="search" autocomplete="off" name="company-switcher-q" placeholder="Search companies…" oninput="renderCompanySwitcherList(this.value)"/></div>
         <div class="switcher-list" id="switcher-list"></div>
       </div>
     </div>
     <nav class="sb-nav">
       
-      <div class="nav-item" id="nav-inbox" data-sec="inbox" onclick="showSection('inbox')"><span class="nav-ico">✉</span> <span class="lbl">Inbox</span></div>
-      <div class="nav-item" id="nav-pulse" data-sec="pulse" onclick="showSection('pulse')"><span class="nav-ico">◔</span> <span class="lbl">Pulse</span></div>
-      <div class="nav-item" id="nav-agent-perf" data-sec="agent-performance" onclick="showSection('agent-performance')"><span class="nav-ico">◑</span> <span class="lbl">Agent Performance</span></div>
-      <div class="nav-item" data-sec="teams" onclick="showSection('teams')"><span class="nav-ico">◎</span> <span class="lbl">Teams</span></div>
-      <div class="nav-item" data-sec="chats" onclick="showSection('chats')"><span class="nav-ico">◈</span> <span class="lbl">Chats</span></div>
-      <div class="nav-item" data-sec="tickets" onclick="showSection('tickets')"><span class="nav-ico">▤</span> <span class="lbl">Tickets</span></div>
-      <div class="nav-item" id="nav-integrations" data-sec="integrations" onclick="showSection('integrations')"><span class="nav-ico">⬡</span> <span class="lbl">Integrations</span></div>
-      <div class="nav-item" id="nav-deliverables" data-sec="deliverables" onclick="showSection('deliverables')"><span class="nav-ico">▣</span> <span class="lbl">Deliverables</span></div>
-      <div class="nav-item" id="nav-invoice-mgr" data-sec="invoice-manager" onclick="showSection('invoice-manager')"><span class="nav-ico">$</span> <span class="lbl">Invoice Manager</span></div>
-      <div class="nav-item" id="nav-invoices" data-sec="invoices" onclick="showSection('invoices')"><span class="nav-ico">$</span> <span class="lbl">Invoices</span></div>
-      <div class="nav-item" id="nav-clients-admin" data-sec="clients-admin" onclick="showSection('clients-admin')"><span class="nav-ico">▥</span> <span class="lbl">Clients</span></div>
+      <div class="nav-item" id="nav-inbox" data-sec="inbox" onclick="showSection('inbox')"><span class="nav-ico"><svg class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+  <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11" /></svg></span> <span class="lbl">Inbox</span></div>
+      <div class="nav-item" id="nav-pulse" data-sec="pulse" onclick="showSection('pulse')"><span class="nav-ico"><svg class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg></span> <span class="lbl">Pulse</span></div>
+      <div class="nav-item" id="nav-agent-perf" data-sec="agent-performance" onclick="showSection('agent-performance')"><span class="nav-ico"><svg class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 16v5" />
+  <path d="M16 14.639V21" />
+  <path d="M20 10.656V21" />
+  <path d="m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15" />
+  <path d="M4 18.463V21" />
+  <path d="M8 14.656V21" /></svg></span> <span class="lbl">Agent Performance</span></div>
+      <div class="nav-item" data-sec="teams" onclick="showSection('teams')"><span class="nav-ico"><svg class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 21a8 8 0 0 0-16 0" />
+  <circle cx="10" cy="8" r="5" />
+  <path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3" /></svg></span> <span class="lbl">Teams</span></div>
+      <div class="nav-item" data-sec="chats" onclick="showSection('chats')"><span class="nav-ico"><svg class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" />
+  <path d="M7 11h10" />
+  <path d="M7 15h6" />
+  <path d="M7 7h8" /></svg></span> <span class="lbl">Chats</span></div>
+      <div class="nav-item" data-sec="tickets" onclick="showSection('tickets')"><span class="nav-ico"><svg class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+  <path d="M13 5v2" />
+  <path d="M13 17v2" />
+  <path d="M13 11v2" /></svg></span> <span class="lbl">Tickets</span></div>
+      <div class="nav-item" id="nav-integrations" data-sec="integrations" onclick="showSection('integrations')"><span class="nav-ico"><svg class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M17 19a1 1 0 0 1-1-1v-2a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2a1 1 0 0 1-1 1z" />
+  <path d="M17 21v-2" />
+  <path d="M19 14V6.5a1 1 0 0 0-7 0v11a1 1 0 0 1-7 0V10" />
+  <path d="M21 21v-2" />
+  <path d="M3 5V3" />
+  <path d="M4 10a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2a2 2 0 0 1-2 2z" />
+  <path d="M7 5V3" /></svg></span> <span class="lbl">Integrations</span></div>
+      <div class="nav-item" id="nav-deliverables" data-sec="deliverables" onclick="showSection('deliverables')"><span class="nav-ico"><svg class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+  <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+  <path d="m9 14 2 2 4-4" /></svg></span> <span class="lbl">Deliverables</span></div>
+      <div class="nav-item" id="nav-invoice-mgr" data-sec="invoice-manager" onclick="showSection('invoice-manager')"><span class="nav-ico"><svg class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 2h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8" />
+  <path d="M16.706 2.706A2.4 2.4 0 0 0 15 2v5a1 1 0 0 0 1 1h5a2.4 2.4 0 0 0-.706-1.706z" />
+  <path d="M5 7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 1.732-1" /></svg></span> <span class="lbl">Invoice Manager</span></div>
+      <div class="nav-item" id="nav-invoices" data-sec="invoices" onclick="showSection('invoices')"><span class="nav-ico"><svg class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 17V7" />
+  <path d="M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8" />
+  <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" /></svg></span> <span class="lbl">Invoices</span></div>
+      <div class="nav-item" id="nav-clients-admin" data-sec="clients-admin" onclick="showSection('clients-admin')"><span class="nav-ico"><svg class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 10h.01" />
+  <path d="M12 14h.01" />
+  <path d="M12 6h.01" />
+  <path d="M16 10h.01" />
+  <path d="M16 14h.01" />
+  <path d="M16 6h.01" />
+  <path d="M8 10h.01" />
+  <path d="M8 14h.01" />
+  <path d="M8 6h.01" />
+  <path d="M9 22v-3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3" />
+  <rect x="4" y="2" width="16" height="20" rx="2" /></svg></span> <span class="lbl">Clients</span></div>
       <div class="sb-bottom">
         
-        <div class="nav-item" data-sec="notifications" onclick="showSection('notifications')"><span class="nav-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span> <span class="lbl">Notifications</span> <span class="nav-badge lbl" id="notif-nav-badge" style="display:none"></span></div>
-        <div class="nav-item" data-sec="settings" onclick="showSection('settings')"><span class="nav-ico">⚙</span> <span class="lbl">Settings</span></div>
+        <div class="nav-item" data-sec="notifications" onclick="showSection('notifications')"><span class="nav-ico"><svg class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.268 21a2 2 0 0 0 3.464 0" />
+  <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></svg></span> <span class="lbl">Notifications</span> <span class="nav-badge lbl" id="notif-nav-badge" style="display:none"></span></div>
+        <div class="nav-item" data-sec="settings" onclick="showSection('settings')"><span class="nav-ico"><svg class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" />
+  <circle cx="12" cy="12" r="3" /></svg></span> <span class="lbl">Settings</span></div>
       </div>
     </nav>
     <div class="sb-foot"><button class="btn-logout" onclick="doLogout()"><span class="lbl">Sign Out</span><span class="nolbl">⏻</span></button></div>
@@ -699,12 +804,17 @@ button.pulse-row{background:var(--bg-3);border:1px solid var(--border);border-ra
         <button class="icon-btn" onclick="toggleGlobalSearch()" aria-label="Search everything">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
         </button>
-        <button class="icon-btn" onclick="toggleAriaChat()" aria-label="Ask ARIA, online" id="aria-toggle-btn" title="ARIA is available">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+        <button class="icon-btn" onclick="toggleAriaChat()" aria-label="Open ARIA" aria-controls="aria-widget" aria-expanded="false" id="aria-toggle-btn">
+          <span class="supanta-icon-slot"><svg class="supanta-icon-default" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2.5" y="3" width="19" height="15" rx="4"/><path d="m7 18-2 3v-3M7 9v3m3-5v7m4-5v3m3-4v5"/></svg><svg class="supanta-icon-alternate" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="18" height="18" x="3" y="3" rx="2" />
+  <path d="M15 3v18" />
+  <path d="m8 9 3 3-3 3" /></svg></span>
           <span class="aria-avail-badge" id="aria-avail-badge" style="display:none"></span>
         </button>
         <button class="icon-btn" onclick="toggleNotifPanel()" aria-label="Notifications">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="supanta-icon-slot"><svg class="supanta-icon-default" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.268 21a2 2 0 0 0 3.464 0" />
+  <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></svg><svg class="supanta-icon-alternate" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.268 21a2 2 0 0 0 3.464 0" />
+  <path d="M11.68 2.009A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673c-.824-.85-1.678-1.731-2.21-3.348" />
+  <circle cx="18" cy="5" r="3" /></svg></span>
           <span class="dot-badge" id="topbar-notif-dot" style="display:none"></span>
         </button>
         <div class="avatar" id="topbar-avatar" style="cursor:pointer" onclick="showSection('settings')"></div>
@@ -857,7 +967,7 @@ button.pulse-row{background:var(--bg-3);border:1px solid var(--border);border-ra
 <div class="aria-widget" id="aria-widget" aria-label="ARIA" inert>
   <div class="aria-chat-hdr">
     <div class="aria-chat-hdr-left">
-      <div class="aria-chat-av"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></div>
+      <div class="aria-chat-av"><svg class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2.5" y="3" width="19" height="15" rx="4"/><path d="m7 18-2 3v-3M7 9v3m3-5v7m4-5v3m3-4v5"/></svg></div>
       <div><div class="aria-chat-name">ARIA</div><div class="aria-chat-status" id="aria-scope-status"><span class="live-dot"></span>Online</div></div>
     </div>
     <div style="display:flex;align-items:center;gap:2px">
@@ -1105,19 +1215,36 @@ function renderCompanySwitcherList(filter){
   listEl.innerHTML=items.map(c=>{
     const isCurrent=c.id===viewingId;
     const count=_staffNotifCounts[c.id]||0;
-    return `<div class="switcher-item ${isCurrent?'current':''}" onclick="switchViewingCompany('${c.id}')">
+    return `<button type="button" class="switcher-item ${isCurrent?'current':''}" onclick="switchViewingCompany('${c.id}')">
       <div class="avatar" style="background-color:${switcherColor(c.id)}">${initialsOf(c.name)}</div>
-      <span class="co-name">${c.name}</span>
+      <span class="co-name">${escapeHtml(c.name)}</span>
       ${count>0?`<span class="nav-badge" style="margin-left:0">${count}</span>`:''}
       ${isCurrent?`<span class="current-tag">current</span>`:''}
-    </div>`;
+    </button>`;
   }).join('')||`<div style="padding:.75rem;font-size:.78rem;color:var(--text-3)">No companies found</div>`;
 }
-function toggleCompanySwitcher(e){
-  if(e)e.stopPropagation();
-  document.getElementById('sb-switcher').classList.toggle('open');
+function setCompanySwitcher(open,restoreFocus=false){
+  const wrapper=document.getElementById('sb-switcher');
+  const trigger=document.getElementById('workspace-trigger');
+  const menu=document.getElementById('workspace-menu');
+  wrapper.classList.toggle('open',open);
+  trigger.setAttribute('aria-expanded',String(open));
+  menu.inert=!open;
+  if(open)menu.querySelector('input').focus({preventScroll:true});
+  else if(restoreFocus)trigger.focus({preventScroll:true});
 }
-document.addEventListener('click',()=>{ const w=document.getElementById('sb-switcher'); if(w)w.classList.remove('open'); });
+function toggleCompanySwitcher(event){
+  event.stopPropagation();
+  setCompanySwitcher(!document.getElementById('sb-switcher').classList.contains('open'),true);
+}
+document.getElementById('sb-switcher').addEventListener('keydown',event=>{
+  if(event.key!=='Escape'||!document.getElementById('sb-switcher').classList.contains('open'))return;
+  event.preventDefault();
+  setCompanySwitcher(false,true);
+});
+document.addEventListener('click',event=>{
+  if(!event.target.closest('#sb-switcher'))setCompanySwitcher(false);
+});
 function resetStateForCompanySwitch(){
   const d=defaultState();
   STATE.tickets=[]; STATE.ticketLists=d.ticketLists; STATE.ticketLabels=[]; STATE.ticketCustomFields=[];
@@ -1127,9 +1254,9 @@ function resetStateForCompanySwitch(){
   _selectedTickets.clear();
 }
 async function switchViewingCompany(clientId){
-  if(clientId===activeClientId()){ document.getElementById('sb-switcher').classList.remove('open'); return; }
+  if(clientId===activeClientId()){ setCompanySwitcher(false,true); return; }
   _viewingClientId=(clientId===currentUser.companyId)?null:clientId;
-  document.getElementById('sb-switcher').classList.remove('open');
+  setCompanySwitcher(false,true);
   const co=_staffCompanies.find(c=>c.id===clientId);
   toast('Switching to '+(co?co.name:'company')+'…','var(--accent)');
   closeAllModals();
@@ -1632,8 +1759,15 @@ function setPulseRange(range){
   if(!Object.hasOwn(PULSE_RANGES,range))return;
   if(range===_pulseRange)return;
   const scrollY=window.scrollY;
+  const previousRange=_pulseRange;
   _pulseRange=range;
   renderSection();
+  const group=document.querySelector('.pulse-range');
+  if(group&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    group.dataset.range=previousRange;
+    getComputedStyle(group,'::before').transform;
+    group.dataset.range=range;
+  }
   window.scrollTo(0,scrollY);
   document.getElementById('pulse-range-'+range)?.focus({preventScroll:true});
   animateDashboardContent(document.querySelector('.pulse-dashboard > .card'));
@@ -1702,7 +1836,7 @@ function renderPulse(){
     </div>
     <div class="pulse-range-row">
       <span class="pulse-period">${escapeHtml(window.label)}</span>
-      <div class="pulse-range" role="group" aria-label="Reporting period">
+      <div class="pulse-range" data-range="${_pulseRange}" role="group" aria-label="Reporting period">
         ${['day','week','month'].map(range=>`<button type="button" id="pulse-range-${range}" class="btn btn-ghost btn-sm" aria-pressed="${_pulseRange===range}" onclick="setPulseRange('${range}')">${range[0].toUpperCase()+range.slice(1)}</button>`).join('')}
       </div>
     </div>
@@ -3387,8 +3521,8 @@ function renderInvoiceManager(){
           <td>${i.due_date}</td>
           <td>${(i.currency==='USD'?'$':i.currency+' ')+Number(i.amount).toLocaleString(undefined,{minimumFractionDigits:2})}</td>
           <td><span class="badge ${invoiceBadgeClass(ds)}">${ds}</span></td>
-          <td style="display:flex;gap:.4rem">
-            ${i.status==='Due'?`<button class="btn btn-ghost btn-sm" onclick="markInvoicePaid('${i.id}')">Mark Paid</button><button class="btn btn-ghost btn-sm" onclick="voidInvoice('${i.id}')">Void</button>`:''}
+          <td>
+            ${i.status==='Due'?`<details class="row-actions"><summary class="btn btn-ghost btn-sm" aria-label="Invoice actions">⋯</summary><div class="row-actions-menu"><button class="btn btn-ghost btn-sm" onclick="markInvoicePaid('${i.id}')">Mark Paid</button><button class="btn btn-ghost btn-sm" onclick="voidInvoice('${i.id}')">Void</button></div></details>`:''}
           </td>
         </tr>`; }).join('')}
       </tbody>
@@ -5133,6 +5267,9 @@ function toggleAriaChat(){
   const b=document.getElementById('aria-widget');
   b.classList.toggle('open');
   b.inert=!b.classList.contains('open');
+  const trigger=document.getElementById('aria-toggle-btn');
+  trigger.setAttribute('aria-expanded',String(!b.inert));
+  trigger.setAttribute('aria-label',b.inert?'Open ARIA':'Close ARIA');
   document.querySelector('.main').classList.toggle('aria-open',b.classList.contains('open'));
   if(b.classList.contains('open')&&!document.getElementById('aria-input').disabled)document.getElementById('aria-input').focus({preventScroll:true});
   if(b.inert)document.getElementById('aria-toggle-btn').focus({preventScroll:true});
