@@ -662,6 +662,10 @@ label{font-size:.78rem;font-weight:500;color:var(--grey-2)}
 @keyframes contact-forward{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:translateX(0)}}
 @keyframes contact-back{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){.contact-step{animation:none}}
+.home-workflow>div:nth-child(n+3){position:relative;min-height:44px}
+.home-workflow>div:nth-child(n+3):hover{background:var(--dark-2)}
+.home-workflow>div:nth-child(3)::after,.home-workflow>div:nth-child(4)::after{content:"";position:absolute;left:3px;top:calc(50% + 5px);height:calc(100% - 10px);border-left:1px solid var(--border-light)}
+.home-workflow{box-shadow:0 18px 48px rgba(0,0,0,.19)}
 </style>
 </head>
 <body>
@@ -702,7 +706,7 @@ label{font-size:.78rem;font-weight:500;color:var(--grey-2)}
         </div>
       </div>
       <div>
-        <div style="background:var(--dark-3);border:1px solid var(--border-light);border-radius:16px;padding:1.5rem;position:relative;overflow:hidden">
+        <div class="home-workflow" style="background:var(--dark-3);border:1px solid var(--border-light);border-radius:16px;padding:1.5rem;position:relative;overflow:hidden">
           <div style="position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:.5"></div>
           <div style="font-size:.78rem;font-weight:600;color:var(--grey-2);letter-spacing:.05em;text-transform:uppercase;margin-bottom:1.25rem">Example support workflow</div>
           <div style="display:flex;align-items:center;gap:.75rem;padding:.6rem 0;border-bottom:1px solid var(--border)"><span style="width:7px;height:7px;border-radius:50%;background:var(--accent);flex-shrink:0;display:block"></span><span style="font-size:.8rem;color:var(--grey-2);flex:1">Routine query comes in</span><span style="font-size:.6rem;font-weight:600;padding:2px 8px;border-radius:100px;background:rgba(0,194,255,.1);color:var(--accent)">AI</span></div>
