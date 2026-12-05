@@ -20,6 +20,7 @@ const { pool } = require('./db');
 
 const app = express();
 app.use(cors());
+registerPostmarkInbound(app);
 app.use(express.json());
 
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -1157,3 +1158,95 @@ app.post('/assistant/chat', requireAuth, loadClientAccessProfile, async (req, re
 
 const port = process.env.PORT || 8001;
 app.listen(port, () => console.log(`supanta-api listening on :${port}`));
+
+function registerPostmarkInbound(app) {
+  const digest = value => crypto.createHash('sha256').update(value).digest();
+  const getHeader = (headers, name) => headers.find(header =>
+    typeof header?.Name === 'string' && header.Name.toLowerCase() === name.toLowerCase()
+  )?.Value || '';
+  const messageRefs = value => typeof value === 'string'
+    ? (value.match(/<[^<>\s]{1,254}>/g) || []).slice(-20)
+    : [];
+
+  app.post('/webhooks/postmark/inbound', (req, res, next) => {
+    const secret = process.env.POSTMARK_INBOUND_PASSWORD;
+    const clientId = process.env.SUPANTA_INFO_CLIENT_ID;
+    if (!secret || !clientId) return res.sendStatus(503);
+    const expected = 'Basic ' + Buffer.from('postmark:' + secret).toString('base64');
+    if (!crypto.timingSafeEqual(digest(req.get('Authorization') || ''), digest(expected))) {
+      return res.sendStatus(401);
+    }
+    next();
+  }, express.json({ limit: '2mb' }), async (req, res, next) => {
+    const payload = req.body || {};
+    const deliveryId = String(payload.MessageID || '').trim().slice(0, 255);
+    const sender = String(payload.FromFull?.Email || '').trim().toLowerCase();
+    const senderName = String(payload.FromFull?.Name || '').replace(/[<>&"']/g, '').trim().slice(0, 200);
+    const subject = String(payload.Subject || '').trim().slice(0, 300);
+    const text = String(payload.StrippedTextReply || payload.TextBody || '').trim().slice(0, 50000);
+    if (!deliveryId || sender.length > 254 || !/^[a-z0-9.!#$%*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(sender)) {
+      return res.status(403).json({ error: 'Invalid inbound message' });
+    }
+    const headers = Array.isArray(payload.Headers) ? payload.Headers : [];
+    const messageRef = messageRefs(getHeader(headers, 'Message-ID')).at(-1) || null;
+    const references = messageRefs(getHeader(headers, 'References') + ' ' + getHeader(headers, 'In-Reply-To'));
+    const clientId = process.env.SUPANTA_INFO_CLIENT_ID;
+
+    let db;
+    try {
+      db = await pool.connect();
+      await db.query('BEGIN');
+      const workspace = await db.query(
+        "select id from public.clients where id = $1 and account_type = 'internal'",
+        [clientId]
+      );
+      if (!workspace.rowCount) throw new Error('Official inbox workspace is unavailable');
+      // Serialize inbound deliveries to this mailbox so concurrent replies see their parent message.
+      await db.query("select pg_advisory_xact_lock(hashtext('supanta-info-inbox'), hashtext($1))", [clientId]);
+      const seen = await db.query(
+        'select 1 from public.postmark_inbound_receipts where client_id = $1 and delivery_id = $2',
+        [clientId, deliveryId]
+      );
+      if (!seen.rowCount) {
+        const { rows: [previous] } = await db.query(
+          `select r.conversation_id from public.postmark_inbound_receipts r
+           join public.conversations c on c.id = r.conversation_id and c.client_id = r.client_id
+           where r.client_id = $1 and r.sender = $2 and r.message_ref = any($3::text[])
+           and c.channel = 'email' and c.status in ('open', 'escalated')
+           order by r.received_at desc limit 1`,
+          [clientId, sender, references]
+        );
+        let conversationId = previous?.conversation_id;
+        if (!conversationId) {
+          const { rows: [conversation] } = await db.query(
+            `insert into public.conversations
+               (client_id, channel, primary_channel, contact_name, contact_email, ai_handled, metadata)
+             values ($1, 'email', 'email', $2, $3, false, jsonb_build_object('subject', $4::text, 'mailbox', 'info@supanta.com'))
+             returning id`,
+            [clientId, senderName || sender, sender, subject]
+          );
+          conversationId = conversation.id;
+        }
+        await db.query(
+          `insert into public.messages (conversation_id, client_id, role, content)
+           values ($1, $2, 'user', $3)`,
+          [conversationId, clientId, text || subject || '(No plain-text message)']
+        );
+        await db.query('update public.conversations set last_message_at = now() where id = $1 and client_id = $2', [conversationId, clientId]);
+        await db.query(
+          `insert into public.postmark_inbound_receipts
+             (client_id, delivery_id, conversation_id, sender, message_ref)
+           values ($1, $2, $3, $4, $5)`,
+          [clientId, deliveryId, conversationId, sender, messageRef]
+        );
+      }
+      await db.query('COMMIT');
+      res.sendStatus(200);
+    } catch (error) {
+      if (db) await db.query('ROLLBACK').catch(() => {});
+      next(error);
+    } finally {
+      db?.release();
+    }
+  });
+}
