@@ -1643,6 +1643,7 @@ function toggleLoginPassVisibility(){
     : '<path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.6 21.6 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 7 11 7a21.6 21.6 0 0 1-2.68 3.9M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/>';
 }
 let _forgotMode=false;
+if(location.pathname==='/login' && new URLSearchParams(location.search).get('forgot')==='1') toggleForgotPassword();
 function toggleForgotPassword(){
   _forgotMode=!_forgotMode;
   document.getElementById('login-pass-group').style.display=_forgotMode?'none':'block';
@@ -1657,13 +1658,12 @@ async function doForgotPassword(){
   const err=document.getElementById('login-err');const ok=document.getElementById('login-ok');
   err.style.display='none';ok.style.display='none';
   if(!email){err.textContent='Enter your email address first.';err.style.display='block';return;}
-  if(!window._sb){err.textContent='Connection unavailable. Open the site over http(s), not as a local file.';err.style.display='block';return;}
   const btn=document.getElementById('login-submit-btn');btn.textContent='Sending...';btn.disabled=true;
   try{
-    const {error}=await window._sb.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+'/home#reset-password'});
-    if(error){err.textContent='Could not send reset link. Check the email address and try again.';err.style.display='block';}
+    const response=await fetch(AUTH_API+'/auth/forgot-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});
+    if(!response.ok){err.textContent='Could not request a reset link. Check the email address and try again.';err.style.display='block';}
     else{ok.textContent='If an account exists for that email, a reset link is on its way.';ok.style.display='block';}
-  }catch(e){err.textContent='Cannot reach the server from here. Once deployed on supanta.com this will work.';err.style.display='block';}
+  }catch(e){err.textContent='Could not reach Supanta. Try again.';err.style.display='block';}
   btn.textContent='Send reset link';btn.disabled=false;
 }
 </script>
