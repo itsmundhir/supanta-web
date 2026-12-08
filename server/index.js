@@ -282,7 +282,11 @@ const inviteKey = crypto.createHmac('sha256', JWT_SECRET).update('supanta-accoun
 
 async function sendAccountInvite(email, userId, pendingPassword) {
   const token = jwt.sign({ sub: userId, pendingPassword }, inviteKey, { expiresIn: '48h' });
-  const url = new URL('/auth/accept-invite', PUBLIC_BASE_URL);
+  await sendAccountEmail(email, 'Set up your Supanta account', 'Set your Supanta password within 48 hours', '/auth/accept-invite', token);
+}
+
+async function sendAccountEmail(email, subject, action, route, token) {
+  const url = new URL(route, PUBLIC_BASE_URL);
   url.searchParams.set('token', token);
   const response = await fetch('https://api.postmarkapp.com/email', {
     method: 'POST',
@@ -290,27 +294,61 @@ async function sendAccountInvite(email, userId, pendingPassword) {
     body: JSON.stringify({
       From: process.env.POSTMARK_FROM_EMAIL || 'billing@supanta.com',
       To: email,
-      Subject: 'Set up your Supanta account',
-      TextBody: 'Set your Supanta password within 48 hours: ' + url,
+      Subject: subject,
+      TextBody: action + ': ' + url,
       TrackLinks: 'None',
     }),
     signal: AbortSignal.timeout(10000),
   });
-  if (!response.ok) throw new Error('Invite email rejected');
+  if (!response.ok) {
+    const result = await response.json().catch(() => null);
+    const error = new Error('Account email rejected');
+    error.postmarkStatus = response.status;
+    error.postmarkCode = Number.isInteger(result?.ErrorCode) ? result.ErrorCode : undefined;
+    throw error;
+  }
 }
 
-app.get('/auth/accept-invite', (req, res) => {
-  const token = escapeHtml(String(req.query.token || ''));
+function renderPasswordPage(res, rawToken, error = '', recovery = false) {
+  const title = recovery ? 'Reset your password' : 'Set your password';
+  const action = recovery ? '/auth/reset-password' : '/auth/accept-invite';
+  const submitLabel = recovery ? 'Reset password' : 'Set password';
+  const token = escapeHtml(String(rawToken || ''));
   res.set('Cache-Control', 'no-store').set('Referrer-Policy', 'no-referrer');
-  res.send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Set your Supanta password</title><main><h1>Set your password</h1>
-    <form method="post" action="/auth/accept-invite">
+  return res.status(error ? 400 : 200).send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>${title} | Supanta</title>
+    <style>
+      :root{color-scheme:dark;font-family:system-ui,sans-serif;color:#f3f7fc;background:#080f1b}
+      *{box-sizing:border-box}
+      body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at top,#142b48,transparent 58%)}
+      main{width:min(100%,440px);padding:clamp(24px,6vw,44px);border:1px solid #344867;border-radius:20px;background:#101b2d;box-shadow:0 24px 64px #0005}
+      strong{color:#5cddfa}h1{margin:18px 0 28px;font-size:clamp(1.65rem,5vw,2.2rem);line-height:1.1;letter-spacing:-.035em}
+      form{display:grid;gap:10px} label{font-weight:600}
+      input:not([type=hidden]),button{min-height:48px;border-radius:9px;padding:10px 12px;font:inherit}
+      input:not([type=hidden]){width:100%;color:inherit;background:#0b1423;border:1px solid #536984}
+      button{margin-top:12px;color:#071522;background:#22d3f5;border:0;font-weight:750;cursor:pointer}
+      button:hover{background:#6ee7fc} :focus-visible{outline:2px solid #91eafa;outline-offset:3px}
+      [role=alert]{color:#ffbbca;margin:0 0 18px}
+      @media(prefers-reduced-motion:no-preference){
+        main{animation:enter 250ms cubic-bezier(.22,1,.36,1) both}
+        button{transition:background-color 150ms ease-out,transform 150ms ease-out}
+        button:active{transform:scale(.98)}
+        @keyframes enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+      }
+    </style>
+    <main><strong>Supanta</strong><h1>${title}</h1>
+    ${error ? '<p role="alert">' + escapeHtml(error) + '</p>' : ''}
+    ${rawToken ? `<form method="post" action="${action}">
       <input type="hidden" name="token" value="${token}">
       <label for="password">New password</label>
       <input id="password" name="password" type="password" autocomplete="new-password" minlength="12" required>
-      <button type="submit">Set password</button>
-    </form></main></html>`);
-});
+      <label for="confirm-password">Confirm password</label>
+      <input id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" minlength="12" required>
+      <button type="submit">${submitLabel}</button>
+    </form>` : '<a href="https://supanta.com/login?forgot=1">Request a new link</a>'}</main></html>`);
+}
+
+app.get('/auth/accept-invite', (req, res) => renderPasswordPage(res, req.query.token));
 
 app.post('/auth/accept-invite', express.urlencoded({ extended: false, limit: '8kb' }), async (req, res, next) => {
   res.set('Cache-Control', 'no-store').set('Referrer-Policy', 'no-referrer');
@@ -322,9 +360,12 @@ app.post('/auth/accept-invite', express.urlencoded({ extended: false, limit: '8k
   }
   const password = String(req.body.password || '');
   if (password.length < 12 || Buffer.byteLength(password) > 72) {
-    return res.status(400).send('Use at least 12 characters and no more than 72 bytes.');
+    return renderPasswordPage(res, req.body.token, 'Use at least 12 characters and no more than 72 bytes.');
   }
   try {
+    if (req.body.confirmPassword !== undefined && password !== req.body.confirmPassword) {
+      return renderPasswordPage(res, req.body.token, 'The passwords do not match.');
+    }
     const hash = await bcrypt.hash(password, 10);
     const { rowCount } = await pool.query(
       'update auth.users set encrypted_password = $1, updated_at = now() where id = $2 and encrypted_password = $3 and deleted_at is null',
@@ -332,6 +373,105 @@ app.post('/auth/accept-invite', express.urlencoded({ extended: false, limit: '8k
     );
     if (!rowCount) return res.status(400).send('This invite has already been used or is invalid.');
     res.redirect(303, 'https://supanta.com/login');
+  } catch (error) {
+    next(error);
+  }
+});
+
+const recoveryKey = crypto.createHmac('sha256', JWT_SECRET).update('supanta-password-recovery').digest();
+const recoveryWindow = 15 * 60 * 1000;
+const recoveryRequests = new Map();
+let recoveryWindowEnd = 0;
+let recoveryRequestCount = 0;
+
+function allowRecoveryRequest(email) {
+  const now = Date.now();
+  if (now >= recoveryWindowEnd) {
+    recoveryRequests.clear();
+    recoveryRequestCount = 0;
+    recoveryWindowEnd = now + recoveryWindow;
+  }
+  if (recoveryRequestCount >= 100 || (recoveryRequests.get(email) || 0) > now) return false;
+  recoveryRequestCount++;
+  recoveryRequests.set(email, now + 60_000);
+  return true;
+}
+
+function recoveryFingerprint(passwordHash) {
+  return crypto.createHmac('sha256', recoveryKey).update(passwordHash).digest('hex');
+}
+
+async function deliverRecoveryEmail(email) {
+  const { rows } = await pool.query(
+    'select id, email, encrypted_password from auth.users where lower(email) = $1 and deleted_at is null',
+    [email]
+  );
+  if (rows.length !== 1 || !rows[0].encrypted_password || rows[0].encrypted_password.startsWith('invite:')) return;
+  const user = rows[0];
+  const token = jwt.sign({ sub: user.id, state: recoveryFingerprint(user.encrypted_password) }, recoveryKey, { expiresIn: '15m' });
+  await sendAccountEmail(user.email, 'Reset your Supanta password', 'Reset your Supanta password within 15 minutes', '/auth/reset-password', token);
+}
+
+app.post('/auth/forgot-password', (req, res) => {
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  res.set('Cache-Control', 'no-store');
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ error: 'Enter a valid email address' });
+  }
+  res.status(202).json({ ok: true });
+  if (allowRecoveryRequest(email)) {
+    deliverRecoveryEmail(email).catch(error => console.error('Password reset email delivery failed', {
+      status: error.postmarkStatus,
+      code: error.postmarkCode,
+    }));
+  }
+});
+
+async function getRecoveryPasswordHash(token) {
+  let claim;
+  try {
+    claim = jwt.verify(token, recoveryKey, { algorithms: ['HS256'] });
+  } catch {
+    return null;
+  }
+  const { rows } = await pool.query(
+    'select encrypted_password from auth.users where id = $1 and deleted_at is null',
+    [claim.sub]
+  );
+  const hash = rows[0]?.encrypted_password;
+  return hash && !hash.startsWith('invite:') && recoveryFingerprint(hash) === claim.state ? { userId: claim.sub, hash } : null;
+}
+
+const invalidRecoveryLink = 'This link is invalid, expired, or already used.';
+app.get('/auth/reset-password', async (req, res, next) => {
+  const token = String(req.query.token || '');
+  try {
+    if (!await getRecoveryPasswordHash(token)) return renderPasswordPage(res, '', invalidRecoveryLink, true);
+    return renderPasswordPage(res, token, '', true);
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post('/auth/reset-password', express.urlencoded({ extended: false, limit: '8kb' }), async (req, res, next) => {
+  const token = String(req.body.token || '');
+  try {
+    const recovery = await getRecoveryPasswordHash(token);
+    if (!recovery) return renderPasswordPage(res, '', invalidRecoveryLink, true);
+    const password = req.body.password;
+    if (typeof password !== 'string' || password.length < 12 || Buffer.byteLength(password) > 72) {
+      return renderPasswordPage(res, token, 'Use at least 12 characters and no more than 72 bytes.', true);
+    }
+    if (password !== req.body.confirmPassword) {
+      return renderPasswordPage(res, token, 'The passwords do not match.', true);
+    }
+    const hash = await bcrypt.hash(password, 10);
+    const { rowCount } = await pool.query(
+      'update auth.users set encrypted_password = $1, updated_at = now() where id = $2 and encrypted_password = $3 and deleted_at is null',
+      [hash, recovery.userId, recovery.hash]
+    );
+    if (!rowCount) return renderPasswordPage(res, '', invalidRecoveryLink, true);
+    return res.set('Cache-Control', 'no-store').set('Referrer-Policy', 'no-referrer').redirect(303, 'https://supanta.com/login');
   } catch (error) {
     next(error);
   }
@@ -796,7 +936,7 @@ app.get('/storage/invoices/sign', requireAuth, loadClientAccessProfile, (req, re
 
 app.get('/storage/invoices/download', (req, res) => {
   const invoicePath = safeInvoicePath(req.query.path);
-  const token = String(req.query.token || '');
+  const token = String(rawToken || '');
   if (!invoicePath || !token) return res.status(400).json({ error: 'Missing path or token' });
   let payload;
   try {
